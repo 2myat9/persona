@@ -1,0 +1,119 @@
+{
+  "id": "1da51d59-04a3-4f8a-bd81-832044f01d99",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.activities": {
+      "name": "activities",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "activities_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "icon": {
+          "name": "icon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primary_stat": {
+          "name": "primary_stat",
+          "type": "stat",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "primary_points": {
+          "name": "primary_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_stat": {
+          "name": "secondary_stat",
+          "type": "stat",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_points": {
+          "name": "secondary_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived": {
+          "name": "archived",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "activities_primary_stat_has_points": {
+          "name": "activities_primary_stat_has_points",
+          "value": "(\"activities\".\"primary_stat\" is null) = (\"activities\".\"primary_points\" is null)"
+        },
+        "activities_secondary_stat_has_points": {
+          "name": "activities_secondary_stat_has_points",
+          "value": "(\"activities\".\"secondary_stat\" is null) = (\"activities\".\"secondary_points\" is null)"
+        },
+        "activities_neutral_has_no_secondary": {
+          "name": "activities_neutral_has_no_secondary",
+          "value": "\"activities\".\"primary_stat\" is not null or \"activities\".\"secondary_stat\" is null"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.stat": {
+      "name": "stat",
+      "schema": "public",
+      "values": [
+        "knowledge",
+        "guts",
+        "proficiency",
+        "kindness",
+        "charm"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
