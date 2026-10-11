@@ -3,7 +3,7 @@ import { isSlot, type Slot } from "@/domain/slots";
 import { isStat, RANK_NAMES } from "@/domain/stats";
 import type { Day } from "@/rules/time";
 
-// What a log just did travels to the Today screen in the URL, as the day and
+// What a log just did travels to the screen showing the day in the URL, as the day and
 // slot it filled and the rank-ups it caused. The gains are read back from the
 // slot.
 
@@ -11,14 +11,18 @@ export type LogNotice = { day: Day; slot: Slot; rankUps: RankUp[] };
 
 type SearchParam = string | string[] | undefined;
 
-/** Where to send the owner after logging, so that Today shows the notice. */
+/**
+ * Where to send the owner after logging, so that the screen at this href
+ * shows the notice.
+ */
 export function logNoticeHref(
+  href: string,
   { day, slot }: { day: Day; slot: Slot },
   { rankUps }: Logged,
 ): string {
   const params = new URLSearchParams({ day, logged: slot });
   for (const { stat, rank } of rankUps) params.append("rankUp", `${stat}:${rank}`);
-  return `/?${params}`;
+  return `${href}?${params}`;
 }
 
 export function readLogNotice(searchParams: {

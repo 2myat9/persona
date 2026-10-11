@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayAndSlotAt, isDay } from "./time";
+import { addMonths, dayAndSlotAt, daysOfMonth, isDay, isMonth, monthOf } from "./time";
 
 const TIME_ZONE = "Asia/Bangkok";
 
@@ -64,4 +64,62 @@ describe("day validation", () => {
       expect(isDay(day)).toBe(false);
     },
   );
+});
+
+describe("month validation", () => {
+  it.each(["2026-10", "2026-01", "2026-12"])("accepts %s", (month) => {
+    expect(isMonth(month)).toBe(true);
+  });
+
+  it.each(["2026-00", "2026-13", "2026-1", "2026-10-11", "October", ""])(
+    "rejects %j",
+    (month) => {
+      expect(isMonth(month)).toBe(false);
+    },
+  );
+});
+
+describe("month of a day", () => {
+  it.each([
+    ["2026-10-11", "2026-10"],
+    ["2026-12-31", "2026-12"],
+    ["2027-01-01", "2027-01"],
+  ])("%s is in %s", (day, month) => {
+    expect(monthOf(day)).toBe(month);
+  });
+});
+
+describe("days of a month", () => {
+  it.each([
+    ["2026-10", 31],
+    ["2026-11", 30],
+    ["2027-02", 28],
+    ["2028-02", 29],
+  ])("%s has %i days", (month, count) => {
+    const days = daysOfMonth(month);
+
+    expect(days).toHaveLength(count);
+    expect(days[0]).toBe(`${month}-01`);
+    expect(days.at(-1)).toBe(`${month}-${count}`);
+  });
+
+  it("lists the days in order", () => {
+    expect(daysOfMonth("2027-02").slice(0, 3)).toEqual([
+      "2027-02-01",
+      "2027-02-02",
+      "2027-02-03",
+    ]);
+  });
+});
+
+describe("moving between months", () => {
+  it.each([
+    ["2026-10", 1, "2026-11"],
+    ["2026-10", -1, "2026-09"],
+    ["2026-12", 1, "2027-01"],
+    ["2027-01", -1, "2026-12"],
+    ["2026-10", 0, "2026-10"],
+  ])("%s moved by %i is %s", (month, by, moved) => {
+    expect(addMonths(month, by)).toBe(moved);
+  });
 });

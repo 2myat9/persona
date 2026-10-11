@@ -12,6 +12,9 @@ export function SiteNav() {
         <Link href="/stats" className="underline">
           Stats
         </Link>
+        <Link href="/calendar" className="underline">
+          Calendar
+        </Link>
         <form action={logout}>
           <button type="submit" className="underline">
             Log out

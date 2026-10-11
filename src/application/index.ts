@@ -1,10 +1,19 @@
-import { and, asc, eq, isNotNull, sum } from "drizzle-orm";
+import { and, asc, between, eq, isNotNull, sum } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { activities, logEntries } from "@/db/schema";
 import { SLOTS, type Slot } from "@/domain/slots";
 import { RANK_NAMES, STATS, type Stat } from "@/domain/stats";
 import { standingAt } from "@/rules/ranks";
-import { dayAndSlotAt, isDay, type Day } from "@/rules/time";
+import {
+  addMonths,
+  dayAndSlotAt,
+  daysOfMonth,
+  isDay,
+  isMonth,
+  monthOf,
+  type Day,
+  type Month,
+} from "@/rules/time";
 
 export type StatGain = { stat: Stat; points: number };
 
@@ -45,17 +54,39 @@ export type RankUp = Pick<StatStanding, "stat" | "rank" | "rankName">;
 /** What logging reports: the entry with its gains, and the rank-ups it caused. */
 export type Logged = LogEntry & { rankUps: RankUp[] };
 
-export type DayView = {
+export type DaySlots = {
   day: Day;
   slots: { slot: Slot; entry: LogEntry | null }[];
+};
+
+export type DayView = DaySlots & {
   /** Null on any day other than today. */
   currentSlot: Slot | null;
+  /** False for a future day, which is view-only. */
+  writable: boolean;
+};
+
+export type MonthView = {
+  month: Month;
+  previousMonth: Month;
+  nextMonth: Month;
+  /** Today, which may fall outside the month shown. */
+  today: Day;
+  /** Every day of the month, in order. */
+  days: DaySlots[];
 };
 
 export class InvalidDayError extends Error {
   constructor(day: string) {
     super(`"${day}" is not a calendar day in the form YYYY-MM-DD.`);
     this.name = "InvalidDayError";
+  }
+}
+
+export class InvalidMonthError extends Error {
+  constructor(month: string) {
+    super(`"${month}" is not a calendar month in the form YYYY-MM.`);
+    this.name = "InvalidMonthError";
   }
 }
 
@@ -145,6 +176,11 @@ function requireDay(day: string): Day {
   return day;
 }
 
+function requireMonth(month: string): Month {
+  if (!isMonth(month)) throw new InvalidMonthError(month);
+  return month;
+}
+
 /** The single interface the screens call. */
 export function createApplication({
   db,
@@ -163,6 +199,26 @@ export function createApplication({
     const day = requireDay(requestedDay);
     if (day > dayAndSlotAt(clock()).day) throw new FutureDayError(day);
     return day;
+  }
+
+  /**
+   * The three slots of each of a run of consecutive days. An entry keeps its
+   * activity's name and icon after the activity is archived.
+   */
+  async function daySlots(days: Day[]): Promise<DaySlots[]> {
+    const rows = await db
+      .select({ entry: logEntries, activity: activities })
+      .from(logEntries)
+      .innerJoin(activities, eq(logEntries.activityId, activities.id))
+      .where(between(logEntries.day, days[0], days[days.length - 1]));
+
+    return days.map((day) => ({
+      day,
+      slots: SLOTS.map((slot) => {
+        const row = rows.find((r) => r.entry.day === day && r.entry.slot === slot);
+        return { slot, entry: row ? toLogEntry(row.activity, row.entry) : null };
+      }),
+    }));
   }
 
   return {
@@ -187,23 +243,31 @@ export function createApplication({
       const current = dayAndSlotAt(clock());
       const day =
         requestedDay === undefined ? current.day : requireDay(requestedDay);
-
-      const rows = await db
-        .select({ entry: logEntries, activity: activities })
-        .from(logEntries)
-        .innerJoin(activities, eq(logEntries.activityId, activities.id))
-        .where(eq(logEntries.day, day));
+      const [{ slots }] = await daySlots([day]);
 
       return {
         day,
+        slots,
         currentSlot: day === current.day ? current.slot : null,
-        slots: SLOTS.map((slot) => {
-          const row = rows.find((r) => r.entry.slot === slot);
-          return {
-            slot,
-            entry: row ? toLogEntry(row.activity, row.entry) : null,
-          };
-        }),
+        writable: day <= current.day,
+      };
+    },
+
+    /**
+     * Every day of a calendar month with its three slots. With no month
+     * given, the month today is in.
+     */
+    async getMonth(requestedMonth?: string): Promise<MonthView> {
+      const today = dayAndSlotAt(clock()).day;
+      const month =
+        requestedMonth === undefined ? monthOf(today) : requireMonth(requestedMonth);
+
+      return {
+        month,
+        previousMonth: addMonths(month, -1),
+        nextMonth: addMonths(month, 1),
+        today,
+        days: await daySlots(daysOfMonth(month)),
       };
     },
 

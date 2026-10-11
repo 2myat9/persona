@@ -19,6 +19,43 @@ export function isDay(value: string): value is Day {
   return toDay(year, month, dayOfMonth) === value;
 }
 
+/** A calendar month as "YYYY-MM". Months in this form sort chronologically. */
+export type Month = string;
+
+function toMonth(year: number, monthOfYear: number): Month {
+  return toDay(year, monthOfYear, 1).slice(0, 7);
+}
+
+function yearAndMonthOf(month: Month): [year: number, monthOfYear: number] {
+  const [year, monthOfYear] = month.split("-").map(Number);
+  return [year, monthOfYear];
+}
+
+export function isMonth(value: string): value is Month {
+  return /^\d{4}-\d{2}$/.test(value) && isDay(`${value}-01`);
+}
+
+export function monthOf(day: Day): Month {
+  return day.slice(0, 7);
+}
+
+/** Every day of a month, in order. */
+export function daysOfMonth(month: Month): Day[] {
+  const [year, monthOfYear] = yearAndMonthOf(month);
+  // Day 0 of the next month is the last day of this one.
+  const lastDay = toDay(year, monthOfYear + 1, 0);
+  const count = Number(lastDay.slice(8));
+  return Array.from({ length: count }, (_, index) =>
+    toDay(year, monthOfYear, index + 1),
+  );
+}
+
+/** The month a number of months after this one, or before it when negative. */
+export function addMonths(month: Month, count: number): Month {
+  const [year, monthOfYear] = yearAndMonthOf(month);
+  return toMonth(year, monthOfYear + count);
+}
+
 /** The day and slot a timestamp falls in, read on the time zone's wall clock. */
 export function dayAndSlotAt(
   timestamp: Date,

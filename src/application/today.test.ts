@@ -24,6 +24,14 @@ async function activityId(name: string): Promise<number> {
   return activity.id;
 }
 
+// There is no archive command yet, so the activity is archived directly.
+async function archive(name: string): Promise<void> {
+  await testDb()
+    .update(activities)
+    .set({ archived: true })
+    .where(eq(activities.name, name));
+}
+
 beforeEach(async () => {
   await resetDatabase();
   await seedActivities(testDb());
@@ -36,6 +44,7 @@ describe("get a day", () => {
     expect(today).toEqual({
       day: "2026-10-11",
       currentSlot: "morning",
+      writable: true,
       slots: [
         { slot: "morning", entry: null },
         { slot: "afternoon", entry: null },
@@ -70,6 +79,68 @@ describe("get a day", () => {
     await expect(appAt("2026-10-11T09:00").getDay("2026-02-30")).rejects.toThrow(
       InvalidDayError,
     );
+  });
+
+  it("shows a past day's entries and lets it be written to", async () => {
+    const app = appAt("2026-10-11T09:00");
+    await app.logActivity({
+      day: "2026-09-20",
+      slot: "afternoon",
+      activityId: await activityId("Run"),
+    });
+
+    const day = await app.getDay("2026-09-20");
+
+    expect(day).toMatchObject({
+      day: "2026-09-20",
+      currentSlot: null,
+      writable: true,
+    });
+    expect(day.slots[1].entry).toMatchObject({ activity: { name: "Run" } });
+  });
+
+  it("still shows an archived activity on a past day", async () => {
+    const app = appAt("2026-10-11T09:00");
+    await app.logActivity({
+      day: "2026-10-03",
+      slot: "morning",
+      activityId: await activityId("Gym"),
+    });
+
+    await archive("Gym");
+
+    expect((await app.getDay("2026-10-03")).slots[0].entry).toEqual({
+      activity: { id: expect.any(Number), name: "Gym", icon: "🏋️" },
+      primary: { stat: "guts", points: 3 },
+      secondary: null,
+    });
+  });
+
+  it("lets today be written to", async () => {
+    expect(await appAt("2026-10-11T09:00").getDay()).toMatchObject({
+      writable: true,
+    });
+  });
+
+  it("shows a future day as view-only", async () => {
+    const day = await appAt("2026-10-11T09:00").getDay("2026-10-12");
+
+    expect(day).toEqual({
+      day: "2026-10-12",
+      currentSlot: null,
+      writable: false,
+      slots: [
+        { slot: "morning", entry: null },
+        { slot: "afternoon", entry: null },
+        { slot: "evening", entry: null },
+      ],
+    });
+  });
+
+  it("at 02:00 shows the new calendar day as view-only, as it is still the future", async () => {
+    const day = await appAt("2026-10-12T02:00").getDay("2026-10-12");
+
+    expect(day).toMatchObject({ writable: false, currentSlot: null });
   });
 });
 
