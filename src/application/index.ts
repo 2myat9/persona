@@ -1,8 +1,9 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sum } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { activities, logEntries } from "@/db/schema";
 import { SLOTS, type Slot } from "@/domain/slots";
-import { STATS, type Stat } from "@/domain/stats";
+import { RANK_NAMES, STATS, type Stat } from "@/domain/stats";
+import { standingAt } from "@/rules/ranks";
 import { dayAndSlotAt, isDay, type Day } from "@/rules/time";
 
 export type StatGain = { stat: Stat; points: number };
@@ -26,6 +27,23 @@ export type LogEntry = {
   primary: StatGain | null;
   secondary: StatGain | null;
 };
+
+export type StatStanding = {
+  stat: Stat;
+  /** The stat total: the sum of its gains across all log entries. */
+  points: number;
+  /** Counted from 1. */
+  rank: number;
+  rankName: string;
+  /** Null at the top rank, which is maxed and has no next rank. */
+  progress: { earned: number; needed: number; nextRankName: string } | null;
+};
+
+/** A stat reaching a higher rank than it held before. */
+export type RankUp = Pick<StatStanding, "stat" | "rank" | "rankName">;
+
+/** What logging reports: the entry with its gains, and the rank-ups it caused. */
+export type Logged = LogEntry & { rankUps: RankUp[] };
 
 export type DayView = {
   day: Day;
@@ -82,6 +100,44 @@ function toLogEntry(
     primary: toStatGain(snapshot.primaryStat, snapshot.primaryPoints),
     secondary: toStatGain(snapshot.secondaryStat, snapshot.secondaryPoints),
   };
+}
+
+function toStatStanding(stat: Stat, points: number): StatStanding {
+  const { rank, progress } = standingAt(points);
+  return {
+    stat,
+    points,
+    rank,
+    rankName: RANK_NAMES[stat][rank - 1],
+    progress: progress && { ...progress, nextRankName: RANK_NAMES[stat][rank] },
+  };
+}
+
+/**
+ * Stat totals are never stored: they are always the sum of the snapshots
+ * across all log entries.
+ */
+async function statTotals(db: Pick<Db, "select">): Promise<Record<Stat, number>> {
+  const totals = Object.fromEntries(STATS.map((stat) => [stat, 0])) as Record<
+    Stat,
+    number
+  >;
+
+  // One query at a time: inside a transaction they share a single connection.
+  for (const [stat, points] of [
+    [logEntries.primaryStat, logEntries.primaryPoints],
+    [logEntries.secondaryStat, logEntries.secondaryPoints],
+  ] as const) {
+    const rows = await db
+      .select({ stat, points: sum(points).mapWith(Number) })
+      .from(logEntries)
+      .where(isNotNull(stat))
+      .groupBy(stat);
+    for (const row of rows) {
+      if (row.stat !== null) totals[row.stat] += row.points;
+    }
+  }
+  return totals;
 }
 
 function requireDay(day: string): Day {
@@ -151,15 +207,22 @@ export function createApplication({
       };
     },
 
+    /** Every stat's total, with the rank and progress derived from it. */
+    async getStats(): Promise<StatStanding[]> {
+      const totals = await statTotals(db);
+      return STATS.map((stat) => toStatStanding(stat, totals[stat]));
+    },
+
     /**
      * Logs an activity to a slot of today or a past day, replacing whatever
-     * the slot held, and reports the entry with the gains it awarded.
+     * the slot held, and reports the entry with the gains it awarded and any
+     * rank-up it caused.
      */
     async logActivity(input: {
       day: string;
       slot: Slot;
       activityId: number;
-    }): Promise<LogEntry> {
+    }): Promise<Logged> {
       const day = requireWritableDay(input.day);
 
       const [activity] = await db
@@ -175,15 +238,26 @@ export function createApplication({
         secondaryStat: activity.secondaryStat,
         secondaryPoints: activity.secondaryPoints,
       };
-      await db
-        .insert(logEntries)
-        .values({ day, slot: input.slot, ...snapshot })
-        .onConflictDoUpdate({
-          target: [logEntries.day, logEntries.slot],
-          set: snapshot,
-        });
+      // Ranks are compared across the whole write, so that replacing an entry
+      // only reports a stat that ends up at a higher rank than it started.
+      const [before, after] = await db.transaction(async (tx) => {
+        const before = await statTotals(tx);
+        await tx
+          .insert(logEntries)
+          .values({ day, slot: input.slot, ...snapshot })
+          .onConflictDoUpdate({
+            target: [logEntries.day, logEntries.slot],
+            set: snapshot,
+          });
+        return [before, await statTotals(tx)];
+      });
 
-      return toLogEntry(activity, snapshot);
+      const rankUps = STATS.flatMap((stat) => {
+        const { rank, rankName } = toStatStanding(stat, after[stat]);
+        return rank > standingAt(before[stat]).rank ? [{ stat, rank, rankName }] : [];
+      });
+
+      return { ...toLogEntry(activity, snapshot), rankUps };
     },
 
     /**

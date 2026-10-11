@@ -1,22 +1,18 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import type { ActivityGroup, DayView, LogEntry, StatGain } from "@/application";
-import { logout } from "@/auth/actions";
 import { SLOT_NAMES, type Slot } from "@/domain/slots";
 import { STAT_NAMES } from "@/domain/stats";
 import type { Day } from "@/rules/time";
 import { getApplication } from "@/server/application";
 import { clearSlot, logActivity } from "./actions";
+import { readLogNotice, type LogNotice } from "./log-notice";
+import { SiteNav } from "./site-nav";
 
 export default function TodayPage({ searchParams }: PageProps<"/">) {
   return (
     <main className="p-8">
-      <h1 className="text-2xl font-bold">Persona</h1>
-      <form action={logout}>
-        <button type="submit" className="underline">
-          Log out
-        </button>
-      </form>
+      <SiteNav />
 
       <Suspense fallback={<p>Loading today…</p>}>
         <Today searchParams={searchParams} />
@@ -27,11 +23,15 @@ export default function TodayPage({ searchParams }: PageProps<"/">) {
 
 async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const application = await getApplication();
-  const [today, { slot: selected }] = await Promise.all([
-    application.getDay(),
-    searchParams,
-  ]);
-  const picked = today.slots.find(({ slot }) => slot === selected);
+  const [today, params] = await Promise.all([application.getDay(), searchParams]);
+  const picked = today.slots.find(({ slot }) => slot === params.slot);
+  const notice = readLogNotice(params);
+  // A notice for another day, such as one from before the day rolled over,
+  // says nothing about the slots shown here.
+  const logged =
+    notice?.day === today.day
+      ? today.slots.find(({ slot }) => slot === notice.slot)?.entry
+      : null;
 
   return (
     <>
@@ -39,6 +39,8 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
         <p className="text-xl font-bold">{formatDay(today.day, "weekday")}</p>
         <p>{formatDay(today.day, "date")}</p>
       </header>
+
+      {notice && logged && <LoggedNotice entry={logged} rankUps={notice.rankUps} />}
 
       <ol className="mt-4 flex gap-4">
         {today.slots.map(({ slot, entry }) => (
@@ -62,6 +64,31 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
         />
       )}
     </>
+  );
+}
+
+function LoggedNotice({
+  entry,
+  rankUps,
+}: {
+  entry: LogEntry;
+  rankUps: LogNotice["rankUps"];
+}) {
+  return (
+    <section role="status" className="mt-4 border p-4">
+      <p>
+        Logged {entry.activity.icon} {entry.activity.name}:{" "}
+        {entry.primary ? describeGains(entry) : "no stat gains"}
+      </p>
+      {rankUps.map(({ stat, rank, rankName }, index) => (
+        <p key={index} className="font-bold">
+          Rank up! {STAT_NAMES[stat]} is now {rankName} (rank {rank})
+        </p>
+      ))}
+      <Link href="/" className="underline">
+        Dismiss
+      </Link>
+    </section>
   );
 }
 

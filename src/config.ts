@@ -11,3 +11,9 @@ export const TIME_ZONE = "Asia/Bangkok";
  * until Morning starts again, and those small hours count as the previous day.
  */
 export const SLOT_START_HOURS = { morning: 5, afternoon: 12, evening: 18 };
+
+/**
+ * The cumulative points at which a stat reaches each rank, from rank 1 up.
+ * The last entry is the top rank.
+ */
+export const RANK_THRESHOLDS = [0, 30, 90, 200, 360];

@@ -106,7 +106,7 @@ review the SQL it writes to `drizzle/`, then run `npm run db:migrate`.
 | `src/auth`        | The auth gate: passphrase check, signed session cookie, actions    |
 | `src/db`          | Drizzle schema, database client and seed                           |
 | `src/domain`      | Fixed domain values such as the five stats and the three slots     |
-| `src/rules`       | Pure rules, such as which day and slot a timestamp falls in        |
-| `src/config.ts`   | Tunable values such as default points, slot hours and time zone    |
+| `src/rules`       | Pure rules: the day and slot of a timestamp, the rank of a total   |
+| `src/config.ts`   | Tunable values: rank thresholds, default points, slot hours, zone  |
 | `src/proxy.ts`    | Redirects requests without a session to the login page             |
 | `drizzle`         | Generated SQL migrations                                           |

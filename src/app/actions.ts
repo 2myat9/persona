@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSlot, type Slot } from "@/domain/slots";
 import { getApplication } from "@/server/application";
+import { logNoticeHref } from "./log-notice";
 
 function readDayAndSlot(formData: FormData): { day: string; slot: Slot } | null {
   const day = formData.get("day");
@@ -20,10 +21,11 @@ export async function logActivity(formData: FormData): Promise<void> {
     throw new Error("Logging needs a day, a slot and an activity.");
   }
 
-  await application.logActivity({ ...target, activityId });
+  const logged = await application.logActivity({ ...target, activityId });
 
   revalidatePath("/");
-  redirect("/");
+  revalidatePath("/stats");
+  redirect(logNoticeHref(target, logged));
 }
 
 export async function clearSlot(formData: FormData): Promise<void> {
@@ -37,5 +39,6 @@ export async function clearSlot(formData: FormData): Promise<void> {
   await application.clearSlot(target);
 
   revalidatePath("/");
+  revalidatePath("/stats");
   redirect("/");
 }

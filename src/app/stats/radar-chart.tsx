@@ -1,0 +1,85 @@
+import type { StatStanding } from "@/application";
+import { STAT_NAMES } from "@/domain/stats";
+
+const RADIUS = 100;
+const LABEL_RADIUS = 122;
+
+/** The point on a stat's axis, the first axis pointing straight up. */
+function pointOn(axis: number, axes: number, distance: number): [number, number] {
+  const angle = (axis / axes) * 2 * Math.PI - Math.PI / 2;
+  return [distance * Math.cos(angle), distance * Math.sin(angle)];
+}
+
+function polygon(distances: number[]): string {
+  return distances
+    .map((distance, axis) =>
+      pointOn(axis, distances.length, distance)
+        .map((coordinate) => coordinate.toFixed(1))
+        .join(","),
+    )
+    .join(" ");
+}
+
+/**
+ * How far along its axis a stat reaches, from 0 to 1. Each ring is a rank, so
+ * a stat sits on its rank's ring plus its progress towards the next one, and
+ * only a maxed stat touches the outer edge.
+ */
+function reach({ rank, progress }: StatStanding, ranks: number): number {
+  return (rank + (progress ? progress.earned / progress.needed : 0)) / ranks;
+}
+
+export function RadarChart({
+  stats,
+  ranks,
+}: {
+  stats: StatStanding[];
+  /** The number of ranks a stat has, which is the number of rings. */
+  ranks: number;
+}) {
+  const rings = Array.from({ length: ranks }, (_, ring) => (ring + 1) / ranks);
+
+  return (
+    <svg
+      viewBox="-170 -145 340 290"
+      className="w-full max-w-md"
+      role="img"
+      aria-label={`Radar chart of the five stats: ${stats
+        .map(({ stat, points, rankName }) => `${STAT_NAMES[stat]} ${rankName}, ${points} points`)
+        .join("; ")}`}
+    >
+      {rings.map((ring) => (
+        <polygon
+          key={ring}
+          points={polygon(stats.map(() => ring * RADIUS))}
+          className="fill-none stroke-gray-300"
+        />
+      ))}
+      {stats.map(({ stat }, axis) => {
+        const [x, y] = pointOn(axis, stats.length, RADIUS);
+        return <line key={stat} x2={x} y2={y} className="stroke-gray-300" />;
+      })}
+
+      <polygon
+        points={polygon(stats.map((stat) => reach(stat, ranks) * RADIUS))}
+        className="fill-red-600/40 stroke-red-600 stroke-2"
+      />
+
+      {stats.map(({ stat }, axis) => {
+        const [x, y] = pointOn(axis, stats.length, LABEL_RADIUS);
+        return (
+          <text
+            key={stat}
+            x={x}
+            y={y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            className="text-xs font-bold"
+          >
+            {STAT_NAMES[stat]}
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
