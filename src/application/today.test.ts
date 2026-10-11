@@ -245,6 +245,184 @@ describe("log an activity to a slot", () => {
   });
 });
 
+describe("change a filled slot", () => {
+  it("replaces the entry rather than adding a second one", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const slot = { day: "2026-10-11", slot: "afternoon" } as const;
+    await app.logActivity({ ...slot, activityId: await activityId("Cook") });
+
+    await app.logActivity({ ...slot, activityId: await activityId("Gym") });
+
+    expect((await app.getDay()).slots).toEqual([
+      { slot: "morning", entry: null },
+      {
+        slot: "afternoon",
+        entry: {
+          activity: { id: expect.any(Number), name: "Gym", icon: "🏋️" },
+          primary: { stat: "guts", points: 3 },
+          secondary: null,
+        },
+      },
+      { slot: "evening", entry: null },
+    ]);
+  });
+
+  it("snapshots the newly chosen activity as it is now", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const slot = { day: "2026-10-11", slot: "morning" } as const;
+    const study = await activityId("Study");
+    await app.logActivity({ ...slot, activityId: study });
+    await app.logActivity({ ...slot, activityId: await activityId("Cook") });
+
+    // There is no edit command yet, so the activity is edited directly.
+    await testDb()
+      .update(activities)
+      .set({ primaryPoints: 5, secondaryStat: "charm", secondaryPoints: 2 })
+      .where(eq(activities.id, study));
+    const entry = await app.logActivity({ ...slot, activityId: study });
+
+    const awarded = {
+      activity: { name: "Study" },
+      primary: { stat: "knowledge", points: 5 },
+      secondary: { stat: "charm", points: 2 },
+    };
+    expect(entry).toMatchObject(awarded);
+    expect((await app.getDay()).slots[0].entry).toMatchObject(awarded);
+  });
+
+  it("drops the old snapshot when the new activity is neutral", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const slot = { day: "2026-10-11", slot: "morning" } as const;
+    await app.logActivity({ ...slot, activityId: await activityId("Cook") });
+
+    await app.logActivity({ ...slot, activityId: await activityId("Rest") });
+
+    expect((await app.getDay()).slots[0].entry).toMatchObject({
+      activity: { name: "Rest" },
+      primary: null,
+      secondary: null,
+    });
+  });
+
+  it("leaves the day's other slots as they were", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const day = "2026-10-11";
+    await app.logActivity({ day, slot: "morning", activityId: await activityId("Study") });
+    await app.logActivity({ day, slot: "evening", activityId: await activityId("Cook") });
+
+    await app.logActivity({ day, slot: "morning", activityId: await activityId("Gym") });
+
+    expect((await app.getDay()).slots).toMatchObject([
+      { slot: "morning", entry: { activity: { name: "Gym" } } },
+      { slot: "afternoon", entry: null },
+      {
+        slot: "evening",
+        entry: {
+          activity: { name: "Cook" },
+          primary: { stat: "proficiency", points: 3 },
+          secondary: { stat: "kindness", points: 1 },
+        },
+      },
+    ]);
+  });
+});
+
+describe("clear a slot", () => {
+  it("returns a filled slot to empty", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const slot = { day: "2026-10-11", slot: "morning" } as const;
+    await app.logActivity({ ...slot, activityId: await activityId("Cook") });
+
+    await app.clearSlot(slot);
+
+    expect((await app.getDay()).slots).toEqual([
+      { slot: "morning", entry: null },
+      { slot: "afternoon", entry: null },
+      { slot: "evening", entry: null },
+    ]);
+  });
+
+  it("leaves the day's other slots and other days as they were", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const cook = await activityId("Cook");
+    await app.logActivity({ day: "2026-10-11", slot: "morning", activityId: cook });
+    await app.logActivity({ day: "2026-10-11", slot: "evening", activityId: cook });
+    await app.logActivity({ day: "2026-10-10", slot: "morning", activityId: cook });
+
+    await app.clearSlot({ day: "2026-10-11", slot: "morning" });
+
+    const kept = {
+      activity: { name: "Cook" },
+      primary: { stat: "proficiency", points: 3 },
+      secondary: { stat: "kindness", points: 1 },
+    };
+    expect((await app.getDay()).slots).toMatchObject([
+      { slot: "morning", entry: null },
+      { slot: "afternoon", entry: null },
+      { slot: "evening", entry: kept },
+    ]);
+    expect((await app.getDay("2026-10-10")).slots[0].entry).toMatchObject(kept);
+  });
+
+  it("takes a fresh snapshot when the slot is logged again", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const slot = { day: "2026-10-11", slot: "morning" } as const;
+    const cook = await activityId("Cook");
+    await app.logActivity({ ...slot, activityId: cook });
+    await app.clearSlot(slot);
+
+    // There is no edit command yet, so the activity is edited directly.
+    await testDb()
+      .update(activities)
+      .set({ primaryPoints: 4, secondaryStat: null, secondaryPoints: null })
+      .where(eq(activities.id, cook));
+    await app.logActivity({ ...slot, activityId: cook });
+
+    expect((await app.getDay()).slots).toEqual([
+      {
+        slot: "morning",
+        entry: {
+          activity: { id: cook, name: "Cook", icon: "🍳" },
+          primary: { stat: "proficiency", points: 4 },
+          secondary: null,
+        },
+      },
+      { slot: "afternoon", entry: null },
+      { slot: "evening", entry: null },
+    ]);
+  });
+
+  it("clears a slot of a past day", async () => {
+    const app = appAt("2026-10-11T09:00");
+    const slot = { day: "2026-10-09", slot: "evening" } as const;
+    await app.logActivity({ ...slot, activityId: await activityId("Run") });
+
+    await app.clearSlot(slot);
+
+    expect((await app.getDay("2026-10-09")).slots[2].entry).toBeNull();
+  });
+
+  it("does nothing to a slot that is already empty", async () => {
+    const app = appAt("2026-10-11T09:00");
+
+    await app.clearSlot({ day: "2026-10-11", slot: "morning" });
+
+    expect((await app.getDay()).slots[0].entry).toBeNull();
+  });
+
+  it("rejects a future day", async () => {
+    await expect(
+      appAt("2026-10-11T09:00").clearSlot({ day: "2026-10-12", slot: "morning" }),
+    ).rejects.toThrow(FutureDayError);
+  });
+
+  it("rejects something that is not a calendar day", async () => {
+    await expect(
+      appAt("2026-10-11T09:00").clearSlot({ day: "yesterday", slot: "morning" }),
+    ).rejects.toThrow(InvalidDayError);
+  });
+});
+
 describe("activity picker", () => {
   it("groups activities by stat, with neutral activities in their own group", async () => {
     const groups = await appAt("2026-10-11T09:00").listPickerActivities();

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { activities, logEntries } from "@/db/schema";
 import { SLOTS, type Slot } from "@/domain/slots";
@@ -43,7 +43,7 @@ export class InvalidDayError extends Error {
 
 export class FutureDayError extends Error {
   constructor(day: Day) {
-    super(`${day} is in the future, so nothing can be logged to it yet.`);
+    super(`${day} is in the future, so its slots cannot be changed yet.`);
     this.name = "FutureDayError";
   }
 }
@@ -102,6 +102,13 @@ export function createApplication({
     return rows.map(toActivity);
   }
 
+  /** A day that can be written to: today or a past day, never a future one. */
+  function requireWritableDay(requestedDay: string): Day {
+    const day = requireDay(requestedDay);
+    if (day > dayAndSlotAt(clock()).day) throw new FutureDayError(day);
+    return day;
+  }
+
   return {
     listActivities,
 
@@ -153,8 +160,7 @@ export function createApplication({
       slot: Slot;
       activityId: number;
     }): Promise<LogEntry> {
-      const day = requireDay(input.day);
-      if (day > dayAndSlotAt(clock()).day) throw new FutureDayError(day);
+      const day = requireWritableDay(input.day);
 
       const [activity] = await db
         .select()
@@ -178,6 +184,18 @@ export function createApplication({
         });
 
       return toLogEntry(activity, snapshot);
+    },
+
+    /**
+     * Removes the log entry from a slot of today or a past day, leaving the
+     * slot empty. Clearing a slot that is already empty does nothing.
+     */
+    async clearSlot(input: { day: string; slot: Slot }): Promise<void> {
+      const day = requireWritableDay(input.day);
+
+      await db
+        .delete(logEntries)
+        .where(and(eq(logEntries.day, day), eq(logEntries.slot, input.slot)));
     },
   };
 }

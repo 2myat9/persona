@@ -6,7 +6,7 @@ import { SLOT_NAMES, type Slot } from "@/domain/slots";
 import { STAT_NAMES } from "@/domain/stats";
 import type { Day } from "@/rules/time";
 import { getApplication } from "@/server/application";
-import { logActivity } from "./actions";
+import { clearSlot, logActivity } from "./actions";
 
 export default function TodayPage({ searchParams }: PageProps<"/">) {
   return (
@@ -31,10 +31,7 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
     application.getDay(),
     searchParams,
   ]);
-  // The picker opens only on an empty slot; changing a filled one comes later.
-  const pickingFor = today.slots.find(
-    ({ slot, entry }) => slot === selected && entry === null,
-  )?.slot;
+  const picked = today.slots.find(({ slot }) => slot === selected);
 
   return (
     <>
@@ -47,18 +44,20 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
         {today.slots.map(({ slot, entry }) => (
           <SlotCard
             key={slot}
+            day={today.day}
             slot={slot}
             entry={entry}
             current={slot === today.currentSlot}
-            picking={slot === pickingFor}
+            picking={slot === picked?.slot}
           />
         ))}
       </ol>
 
-      {pickingFor && (
+      {picked && (
         <ActivityPicker
           day={today.day}
-          slot={pickingFor}
+          slot={picked.slot}
+          changing={picked.entry !== null}
           groups={await application.listPickerActivities()}
         />
       )}
@@ -67,11 +66,16 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
 }
 
 function SlotCard({
+  day,
   slot,
   entry,
   current,
   picking,
-}: DayView["slots"][number] & { current: boolean; picking: boolean }) {
+}: DayView["slots"][number] & {
+  day: Day;
+  current: boolean;
+  picking: boolean;
+}) {
   return (
     <li
       aria-current={current ? "time" : undefined}
@@ -87,6 +91,20 @@ function SlotCard({
             {entry.activity.icon} {entry.activity.name}
           </p>
           <p>{describeGains(entry)}</p>
+          {picking ? (
+            <p>Pick another activity below</p>
+          ) : (
+            <Link href={`/?slot=${slot}`} className="underline">
+              Change
+            </Link>
+          )}
+          <form action={clearSlot}>
+            <input type="hidden" name="day" value={day} />
+            <input type="hidden" name="slot" value={slot} />
+            <button type="submit" className="underline">
+              Clear
+            </button>
+          </form>
         </>
       ) : (
         <>
@@ -107,16 +125,20 @@ function SlotCard({
 function ActivityPicker({
   day,
   slot,
+  changing,
   groups,
 }: {
   day: Day;
   slot: Slot;
+  /** Whether the slot is already filled, so that picking replaces its entry. */
+  changing: boolean;
   groups: ActivityGroup[];
 }) {
   return (
     <section className="mt-6">
       <h2 className="text-xl font-bold">
-        What did you do in the {SLOT_NAMES[slot].toLowerCase()}?
+        {changing ? "What did you do instead" : "What did you do"} in the{" "}
+        {SLOT_NAMES[slot].toLowerCase()}?
       </h2>
       <Link href="/" className="underline">
         Cancel
