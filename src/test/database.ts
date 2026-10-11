@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { createDb, type Db } from "@/db/client";
-import { activities } from "@/db/schema";
+import { activities, logEntries } from "@/db/schema";
 import { requireEnv } from "@/env";
 
 // Tests empty the tables they touch, so they only ever run against the
@@ -23,5 +23,7 @@ export function testDb(): Db {
 }
 
 export async function resetDatabase(): Promise<void> {
-  await testDb().execute(sql`truncate table ${activities} restart identity`);
+  await testDb().execute(
+    sql`truncate table ${logEntries}, ${activities} restart identity`,
+  );
 }

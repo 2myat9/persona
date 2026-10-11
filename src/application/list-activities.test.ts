@@ -3,7 +3,7 @@ import { seedActivities } from "@/db/seed";
 import { resetDatabase, testDb } from "@/test/database";
 import { createApplication } from "./index";
 
-const app = createApplication({ db: testDb() });
+const app = createApplication({ db: testDb(), clock: () => new Date() });
 
 beforeEach(resetDatabase);
 

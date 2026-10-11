@@ -14,5 +14,8 @@ const globalForDb = globalThis as typeof globalThis & { personaDb?: Db };
 export async function getApplication(): Promise<Application> {
   await requireSession();
   globalForDb.personaDb ??= createDb(requireEnv("DATABASE_URL"));
-  return createApplication({ db: globalForDb.personaDb });
+  return createApplication({
+    db: globalForDb.personaDb,
+    clock: () => new Date(),
+  });
 }

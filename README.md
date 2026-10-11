@@ -75,8 +75,8 @@ to the login page until you do.
 npm test
 ```
 
-Tests run the application layer against the real Postgres database at
-`TEST_DATABASE_URL`. The test run applies any pending migrations to it first,
+Tests of the pure rules in `src/rules` need no database. The rest run the
+application layer against the real Postgres database at `TEST_DATABASE_URL`. The test run applies any pending migrations to it first,
 and each test empties the tables before it runs, which is why it must be a
 separate database.
 
@@ -105,7 +105,8 @@ review the SQL it writes to `drizzle/`, then run `npm run db:migrate`.
 | `src/application` | The application layer: the commands and queries the screens call   |
 | `src/auth`        | The auth gate: passphrase check, signed session cookie, actions    |
 | `src/db`          | Drizzle schema, database client and seed                           |
-| `src/domain`      | Fixed domain values such as the five stats                         |
-| `src/config.ts`   | Tunable values such as default points                              |
+| `src/domain`      | Fixed domain values such as the five stats and the three slots     |
+| `src/rules`       | Pure rules, such as which day and slot a timestamp falls in        |
+| `src/config.ts`   | Tunable values such as default points, slot hours and time zone    |
 | `src/proxy.ts`    | Redirects requests without a session to the login page             |
 | `drizzle`         | Generated SQL migrations                                           |

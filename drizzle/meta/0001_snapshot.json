@@ -1,0 +1,221 @@
+{
+  "id": "ce70d097-a282-4cdb-bd1f-0d7b511839e4",
+  "prevId": "1da51d59-04a3-4f8a-bd81-832044f01d99",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.activities": {
+      "name": "activities",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "activities_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "icon": {
+          "name": "icon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primary_stat": {
+          "name": "primary_stat",
+          "type": "stat",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "primary_points": {
+          "name": "primary_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_stat": {
+          "name": "secondary_stat",
+          "type": "stat",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_points": {
+          "name": "secondary_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived": {
+          "name": "archived",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "activities_primary_stat_has_points": {
+          "name": "activities_primary_stat_has_points",
+          "value": "(\"activities\".\"primary_stat\" is null) = (\"activities\".\"primary_points\" is null)"
+        },
+        "activities_secondary_stat_has_points": {
+          "name": "activities_secondary_stat_has_points",
+          "value": "(\"activities\".\"secondary_stat\" is null) = (\"activities\".\"secondary_points\" is null)"
+        },
+        "activities_neutral_has_no_secondary": {
+          "name": "activities_neutral_has_no_secondary",
+          "value": "\"activities\".\"primary_stat\" is not null or \"activities\".\"secondary_stat\" is null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.log_entries": {
+      "name": "log_entries",
+      "schema": "",
+      "columns": {
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slot": {
+          "name": "slot",
+          "type": "slot",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activity_id": {
+          "name": "activity_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primary_stat": {
+          "name": "primary_stat",
+          "type": "stat",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "primary_points": {
+          "name": "primary_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_stat": {
+          "name": "secondary_stat",
+          "type": "stat",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secondary_points": {
+          "name": "secondary_points",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "log_entries_activity_id_activities_id_fk": {
+          "name": "log_entries_activity_id_activities_id_fk",
+          "tableFrom": "log_entries",
+          "tableTo": "activities",
+          "columnsFrom": [
+            "activity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "log_entries_day_slot_pk": {
+          "name": "log_entries_day_slot_pk",
+          "columns": [
+            "day",
+            "slot"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "log_entries_primary_stat_has_points": {
+          "name": "log_entries_primary_stat_has_points",
+          "value": "(\"log_entries\".\"primary_stat\" is null) = (\"log_entries\".\"primary_points\" is null)"
+        },
+        "log_entries_secondary_stat_has_points": {
+          "name": "log_entries_secondary_stat_has_points",
+          "value": "(\"log_entries\".\"secondary_stat\" is null) = (\"log_entries\".\"secondary_points\" is null)"
+        },
+        "log_entries_neutral_has_no_secondary": {
+          "name": "log_entries_neutral_has_no_secondary",
+          "value": "\"log_entries\".\"primary_stat\" is not null or \"log_entries\".\"secondary_stat\" is null"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.slot": {
+      "name": "slot",
+      "schema": "public",
+      "values": [
+        "morning",
+        "afternoon",
+        "evening"
+      ]
+    },
+    "public.stat": {
+      "name": "stat",
+      "schema": "public",
+      "values": [
+        "knowledge",
+        "guts",
+        "proficiency",
+        "kindness",
+        "charm"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
