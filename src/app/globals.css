@@ -15,6 +15,12 @@
   --font-typewriter: var(--font-special-elite), "Courier New", monospace;
 }
 
+/*
+ * Styles for while the menu is collapsed. It is not wrapped in :where(), so
+ * that it outranks a breakpoint's utility on the same element.
+ */
+@custom-variant menu-collapsed (&:is([data-menu="collapsed"] *));
+
 @layer base {
   body {
     background-color: var(--color-crimson);

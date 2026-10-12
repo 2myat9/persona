@@ -63,7 +63,7 @@ export async function DayScreen({
         <LoggedNotice entry={logged} rankUps={notice.rankUps} href={href} />
       )}
 
-      <ol className="mt-12 flex items-stretch gap-8">
+      <ol className="mt-12 flex flex-wrap items-stretch gap-x-8 gap-y-12">
         {view.slots.map(({ slot, entry }) => (
           <SlotCard
             key={slot}
@@ -164,8 +164,9 @@ function SlotCard({
           : "border-4 border-dashed border-paper bg-ink/60 text-paper"
       } ${current ? "shadow-[12px_12px_0_var(--color-paper)]" : "shadow-[8px_8px_0_var(--color-ink)]"}`}
     >
+      {/* Raised, so that the slot's name banner cannot cover it. */}
       {current && (
-        <span className="absolute -top-9 -right-9 grid size-24 place-items-center">
+        <span className="absolute -top-9 -right-9 z-10 grid size-24 place-items-center">
           <Starburst className="absolute inset-0 text-paper" />
           <span className="relative -rotate-12 font-display text-2xl text-crimson uppercase">
             Now
@@ -255,7 +256,7 @@ function ActivityPicker({
         <p className="mt-4">No activities yet. Run the seed to create the defaults.</p>
       )}
 
-      <form action={logActivity} className="mt-6 grid grid-cols-3 gap-x-8 gap-y-6">
+      <form action={logActivity} className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-8 gap-y-6">
         <SlotFields day={day} screen={screen} slot={slot} />
         {groups.map(({ stat, activities }) => (
           <section key={stat ?? "neutral"} style={accentStyle(stat)}>

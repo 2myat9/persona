@@ -102,13 +102,13 @@ function ActivityFields({
           data-1p-ignore
           autoFocus
           required
-          className="w-96 border-4 border-paper bg-ink px-3 py-1 focus-visible:border-crimson focus-visible:outline-none"
+          className="w-96 max-w-full border-4 border-paper bg-ink px-3 py-1 focus-visible:border-crimson focus-visible:outline-none"
         />
       </div>
 
       <fieldset>
         <legend className={LEGEND}>Icon</legend>
-        <div className="mt-1 grid w-fit grid-cols-12 gap-1">
+        <div className="mt-1 flex max-w-155 flex-wrap gap-1">
           {ACTIVITY_ICONS.map((icon) => (
             <label
               key={icon}

@@ -25,10 +25,10 @@ async function Stats() {
   const stats = await application.getStats();
 
   return (
-    <div className="mt-12 flex items-start gap-12">
+    <div className="mt-12 flex flex-wrap items-start gap-12">
       <RadarChart stats={stats} ranks={RANK_THRESHOLDS.length} />
 
-      <ul className="flex flex-1 flex-col gap-5">
+      <ul className="flex min-w-80 flex-1 flex-col gap-5">
         {stats.map((standing) => (
           <StatRow key={standing.stat} {...standing} />
         ))}

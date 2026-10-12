@@ -10,6 +10,11 @@ import { accentStyle } from "../stat-colours";
 import { archiveActivity, restoreActivity } from "./actions";
 import { ActivityForm } from "./activity-form";
 
+// An action that shows an icon rather than words, to keep a row compact.
+const ICON_ACTION = "action px-1.5 py-1";
+
+const ICON_DRAWING = "block size-5 fill-none stroke-current stroke-2";
+
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
     <ScreenShell active="settings">
@@ -63,7 +68,7 @@ async function Settings({
           <p className="mt-4">No activities in the picker. Add one to start logging.</p>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-x-10 gap-y-8">
+        <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(22rem,1fr))] gap-x-10 gap-y-8">
           {groups.map((group) => (
             <ActivityGroupList
               key={group.stat ?? "neutral"}
@@ -120,12 +125,18 @@ function ActivityGroupList({
               <Link
                 href={`/settings?edit=${activity.id}`}
                 aria-label={`Edit ${activity.name}`}
-                className="action"
+                title="Edit"
+                className={ICON_ACTION}
               >
-                Edit
+                <EditIcon />
               </Link>
             )}
-            <ActivityButton action={archiveActivity} activity={activity} label="Archive" />
+            <ActivityButton
+              action={archiveActivity}
+              activity={activity}
+              label="Archive"
+              icon={<ArchiveIcon />}
+            />
           </ActivityRow>
         ))}
       </ul>
@@ -151,7 +162,7 @@ function ActivityRow({
         <span className="font-bold">{activity.name}</span>{" "}
         <span className="text-base">({describeGains(activity)})</span>
       </span>
-      <span className="ml-auto flex shrink-0 items-center gap-3 pl-3 text-base">
+      <span className="ml-auto flex shrink-0 items-center gap-2 pl-3 text-base">
         {children}
       </span>
     </li>
@@ -163,17 +174,43 @@ function ActivityButton({
   action,
   activity,
   label,
+  icon,
 }: {
   action: (formData: FormData) => Promise<void>;
   activity: Activity;
   label: string;
+  /** Shown in place of the label, which is then the button's tooltip. */
+  icon?: React.ReactNode;
 }) {
   return (
-    <form action={action}>
+    <form action={action} className="flex">
       <input type="hidden" name="activityId" value={activity.id} />
-      <button type="submit" aria-label={`${label} ${activity.name}`} className="action">
-        {label}
+      <button
+        type="submit"
+        aria-label={`${label} ${activity.name}`}
+        title={icon ? label : undefined}
+        className={icon ? ICON_ACTION : "action"}
+      >
+        {icon ?? label}
       </button>
     </form>
+  );
+}
+
+/** A pencil. */
+function EditIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={ICON_DRAWING}>
+      <path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A storage box. */
+function ArchiveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={ICON_DRAWING}>
+      <path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4" strokeLinejoin="round" />
+    </svg>
   );
 }

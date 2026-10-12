@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { FONT_VARIABLES } from "./fonts";
+import { RESTORE_MENU_SCRIPT } from "./menu-state";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={FONT_VARIABLES}>
+    // The script marks this element before React hydrates it.
+    <html lang="en" className={FONT_VARIABLES} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: RESTORE_MENU_SCRIPT }} />
+      </head>
       <body>
         <div aria-hidden className="halftone fixed inset-0 -z-10" />
         {children}
