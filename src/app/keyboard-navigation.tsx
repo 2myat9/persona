@@ -146,14 +146,20 @@ export function KeyboardNavigation() {
       }
       const inMenu = selected.closest("[data-nav-menu]") !== null;
       const vertical = direction === "up" || direction === "down";
+      const from = boxOf(selected);
       const candidates = showing(SELECTABLE, openPanel() ?? document).filter((candidate) => {
         if (candidate === selected) return false;
         const candidateInMenu = candidate.closest("[data-nav-menu]") !== null;
         // The menu is a stack: up and down run through it, and left and
-        // right step off it.
-        return vertical ? candidateInMenu === inMenu : !(inMenu && candidateInMenu);
+        // right step off it. The controls at its top sit side by side,
+        // though, so left and right first run along a row like theirs.
+        if (vertical) return candidateInMenu === inMenu;
+        if (!(inMenu && candidateInMenu)) return true;
+        const { top, bottom } = boxOf(candidate);
+        const middle = (top + bottom) / 2;
+        return middle > from.top && middle < from.bottom;
       });
-      const next = boxTowards(boxOf(selected), candidates.map(boxOf), direction);
+      const next = boxTowards(from, candidates.map(boxOf), direction);
       return next !== null && select(candidates[next]);
     }
 
