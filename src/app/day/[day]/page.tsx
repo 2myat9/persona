@@ -5,17 +5,16 @@ import { isDay, monthOf } from "@/rules/time";
 import { getApplication } from "@/server/application";
 import { DayScreen } from "../../day-screen";
 import { calendarHref } from "../../hrefs";
-import { SiteNav } from "../../site-nav";
+import { ScreenShell } from "../../screen-shell";
 
 export default function DayPage(props: PageProps<"/day/[day]">) {
   return (
-    <main className="p-8">
-      <SiteNav />
-
+    // A day is opened from the Calendar, so that is where the menu says we are.
+    <ScreenShell active="calendar">
       <Suspense fallback={<p>Loading day…</p>}>
         <OpenedDay {...props} />
       </Suspense>
-    </main>
+    </ScreenShell>
   );
 }
 
@@ -33,8 +32,8 @@ async function OpenedDay({ params, searchParams }: PageProps<"/day/[day]">) {
         searchParams={resolvedSearchParams}
       />
 
-      <p className="mt-6">
-        <Link href={calendarHref(monthOf(day))} className="underline">
+      <p className="mt-10">
+        <Link href={calendarHref(monthOf(day))} className="action">
           Back to calendar
         </Link>
       </p>

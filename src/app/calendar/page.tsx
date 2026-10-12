@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import type { DaySlots, LogEntry } from "@/application";
 import { SLOT_NAMES } from "@/domain/slots";
 import { STAT_NAMES, STATS } from "@/domain/stats";
@@ -7,24 +7,22 @@ import { isMonth, type Day } from "@/rules/time";
 import { getApplication } from "@/server/application";
 import { formatDay, formatMonth } from "../format";
 import { calendarHref, dayHref } from "../hrefs";
-import { SiteNav } from "../site-nav";
-import { NEUTRAL_BACKGROUND, STAT_BACKGROUNDS } from "../stat-colours";
+import { RansomHeading } from "../ransom-heading";
+import { ScreenShell } from "../screen-shell";
+import { accentStyle } from "../stat-colours";
 
 // Weeks run Sunday to Saturday.
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const MARKER = "inline-block h-3 w-3";
-const EMPTY_MARKER = "border border-dashed border-gray-400";
-
 export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   return (
-    <main className="p-8">
-      <SiteNav />
+    <ScreenShell active="calendar">
+      <RansomHeading as="h1" text="Calendar" className="origin-left -rotate-3 text-8xl" />
 
-      <Suspense fallback={<p>Loading calendar…</p>}>
+      <Suspense fallback={<p className="mt-12">Loading calendar…</p>}>
         <Calendar searchParams={searchParams} />
       </Suspense>
-    </main>
+    </ScreenShell>
   );
 }
 
@@ -41,23 +39,23 @@ async function Calendar({
 
   return (
     <>
-      <header className="mt-6 flex items-baseline gap-4">
-        <Link href={calendarHref(previousMonth)} className="underline">
+      <header className="mt-12 flex items-center gap-4">
+        <Link href={calendarHref(previousMonth)} className="action">
           Previous<span className="sr-only">: {formatMonth(previousMonth)}</span>
         </Link>
-        <h2 className="text-xl font-bold">{formatMonth(month)}</h2>
-        <Link href={calendarHref(nextMonth)} className="underline">
+        <RansomHeading as="h2" text={formatMonth(month)} className="mx-2 text-4xl" />
+        <Link href={calendarHref(nextMonth)} className="action">
           Next<span className="sr-only">: {formatMonth(nextMonth)}</span>
         </Link>
-        <Link href="/calendar" className="underline">
+        <Link href="/calendar" className="action">
           This month
         </Link>
       </header>
 
       {/* One grid, so that the weekday names share the days' columns. */}
-      <ol className="mt-4 grid w-fit grid-cols-7 gap-1">
+      <ol className="mt-6 grid w-fit grid-cols-7 gap-2">
         {WEEKDAYS.map((weekday) => (
-          <li key={weekday} className="text-center font-bold" aria-hidden>
+          <li key={weekday} className="text-center font-display uppercase" aria-hidden>
             {weekday}
           </li>
         ))}
@@ -96,17 +94,19 @@ function DayCell({
         }: ${slots
           .map(({ slot, entry }) => `${SLOT_NAMES[slot]} ${describeMarker(entry)}`)
           .join(", ")}`}
-        className={`block h-16 w-20 p-1 ${
-          today ? "border-4 border-black font-bold" : "border"
-        } ${future ? "text-gray-400" : ""}`}
+        className={`block h-24 w-32 -skew-x-6 border-4 px-3 py-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_var(--color-paper)] focus-visible:-translate-y-1 focus-visible:shadow-[6px_6px_0_var(--color-paper)] focus-visible:outline-none ${
+          today
+            ? "border-ink bg-paper text-ink shadow-[6px_6px_0_var(--color-ink)]"
+            : "border-paper bg-ink text-paper"
+        } ${future ? "opacity-50" : ""}`}
       >
-        <span className="block">{Number(day.slice(8))}</span>
-        <span className="flex gap-1">
+        <span className="block font-display text-3xl">{Number(day.slice(8))}</span>
+        <span className="mt-1 flex gap-2">
           {slots.map(({ slot, entry }) => (
-            <span
+            <Marker
               key={slot}
+              accent={markerAccent(entry)}
               title={`${SLOT_NAMES[slot]}: ${describeMarker(entry)}`}
-              className={`${MARKER} ${markerColour(entry)}`}
             />
           ))}
         </span>
@@ -117,26 +117,41 @@ function DayCell({
 
 function Legend() {
   return (
-    <ul className="mt-4 flex gap-4" aria-label="What the slot markers mean">
+    <ul
+      className="mt-8 flex w-fit items-center gap-6 border-4 border-paper bg-ink px-5 py-2"
+      aria-label="What the slot markers mean"
+    >
       {STATS.map((stat) => (
-        <li key={stat}>
-          <span className={`${MARKER} ${STAT_BACKGROUNDS[stat]}`} /> {STAT_NAMES[stat]}
+        <li key={stat} className="flex items-center gap-2">
+          <Marker accent={accentStyle(stat)} /> {STAT_NAMES[stat]}
         </li>
       ))}
-      <li>
-        <span className={`${MARKER} ${NEUTRAL_BACKGROUND}`} /> Neutral
+      <li className="flex items-center gap-2">
+        <Marker accent={accentStyle(null)} /> Neutral
       </li>
-      <li>
-        <span className={`${MARKER} ${EMPTY_MARKER}`} /> Empty
+      <li className="flex items-center gap-2">
+        <Marker /> Empty
       </li>
     </ul>
   );
 }
 
+/** A slot's marker: filled with an accent colour, or an outline with none. */
+function Marker({ accent, title }: { accent?: CSSProperties; title?: string }) {
+  return (
+    <span
+      title={title}
+      style={accent}
+      className={`inline-block size-5 -skew-x-12 border-2 ${
+        accent ? "border-ink bg-(--accent)" : "border-dashed border-current opacity-50"
+      }`}
+    />
+  );
+}
+
 /** A marker takes the colour of the stat its entry raised most: the primary one. */
-function markerColour(entry: LogEntry | null): string {
-  if (!entry) return EMPTY_MARKER;
-  return entry.primary ? STAT_BACKGROUNDS[entry.primary.stat] : NEUTRAL_BACKGROUND;
+function markerAccent(entry: LogEntry | null): CSSProperties | undefined {
+  return entry ? accentStyle(entry.primary?.stat ?? null) : undefined;
 }
 
 function describeMarker(entry: LogEntry | null): string {

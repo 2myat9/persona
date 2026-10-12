@@ -1,8 +1,9 @@
 import type { StatStanding } from "@/application";
 import { STAT_NAMES } from "@/domain/stats";
+import { STAT_COLOURS } from "../stat-colours";
 
 const RADIUS = 100;
-const LABEL_RADIUS = 122;
+const LABEL_RADIUS = 124;
 
 /** The point on a stat's axis, the first axis pointing straight up. */
 function pointOn(axis: number, axes: number, distance: number): [number, number] {
@@ -42,7 +43,7 @@ export function RadarChart({
   return (
     <svg
       viewBox="-170 -145 340 290"
-      className="w-full max-w-md"
+      className="w-[30rem] shrink-0 -rotate-2 border-4 border-paper bg-ink shadow-[10px_10px_0_var(--color-ink)]"
       role="img"
       aria-label={`Radar chart of the five stats: ${stats
         .map(({ stat, points, rankName }) => `${STAT_NAMES[stat]} ${rankName}, ${points} points`)
@@ -52,18 +53,32 @@ export function RadarChart({
         <polygon
           key={ring}
           points={polygon(stats.map(() => ring * RADIUS))}
-          className="fill-none stroke-gray-300"
+          className="fill-none stroke-paper/40"
         />
       ))}
       {stats.map(({ stat }, axis) => {
         const [x, y] = pointOn(axis, stats.length, RADIUS);
-        return <line key={stat} x2={x} y2={y} className="stroke-gray-300" />;
+        return <line key={stat} x2={x} y2={y} stroke={STAT_COLOURS[stat]} />;
       })}
 
       <polygon
         points={polygon(stats.map((stat) => reach(stat, ranks) * RADIUS))}
-        className="fill-red-600/40 stroke-red-600 stroke-2"
+        className="fill-crimson/60 stroke-paper stroke-2"
       />
+
+      {stats.map((standing, axis) => {
+        const [x, y] = pointOn(axis, stats.length, reach(standing, ranks) * RADIUS);
+        return (
+          <circle
+            key={standing.stat}
+            cx={x.toFixed(1)}
+            cy={y.toFixed(1)}
+            r="5"
+            fill={STAT_COLOURS[standing.stat]}
+            className="stroke-ink stroke-2"
+          />
+        );
+      })}
 
       {stats.map(({ stat }, axis) => {
         const [x, y] = pointOn(axis, stats.length, LABEL_RADIUS);
@@ -74,7 +89,8 @@ export function RadarChart({
             y={y}
             textAnchor="middle"
             dominantBaseline="middle"
-            className="text-xs font-bold"
+            fill={STAT_COLOURS[stat]}
+            className="font-display text-sm uppercase"
           >
             {STAT_NAMES[stat]}
           </text>

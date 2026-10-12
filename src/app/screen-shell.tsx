@@ -1,0 +1,76 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { logout } from "@/auth/actions";
+import { Starburst } from "./starburst";
+
+/** A destination in the menu. */
+type MenuItem = "today" | "stats" | "calendar" | "settings";
+
+// Each item is placed at its own angle and offset, so that the stack looks
+// thrown down rather than lined up.
+const MENU_ITEMS: { item: MenuItem; href: string; label: string; placement: string }[] = [
+  { item: "today", href: "/", label: "Today", placement: "-rotate-6" },
+  { item: "stats", href: "/stats", label: "Stats", placement: "ml-6 -rotate-2" },
+  { item: "calendar", href: "/calendar", label: "Calendar", placement: "ml-2 -rotate-[9deg]" },
+  { item: "settings", href: "/settings", label: "Settings", placement: "ml-8 -rotate-3" },
+];
+
+/** The frame every screen behind the passphrase gate shares: the menu and the screen. */
+export function ScreenShell({
+  active,
+  children,
+}: {
+  /** The menu item for the screen being shown. */
+  active: MenuItem;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen">
+      <Menu active={active} />
+      <main className="min-w-0 flex-1 py-10 pr-12 pl-16">{children}</main>
+    </div>
+  );
+}
+
+function Menu({ active }: { active: MenuItem }) {
+  return (
+    <aside className="relative w-96 shrink-0 py-10 pr-8 pl-14">
+      {/* The black slab the menu sits on, leaning into the screen. */}
+      <div
+        aria-hidden
+        className="absolute inset-y-0 -left-24 right-0 -z-10 origin-top -skew-x-6 border-r-8 border-paper bg-ink"
+      />
+
+      <p className="-rotate-6 font-comic text-5xl tracking-wide text-crimson">Persona</p>
+
+      <nav aria-label="Menu" className="mt-12">
+        <ul className="flex flex-col gap-3">
+          {MENU_ITEMS.map(({ item, href, label, placement }) => (
+            <li key={item} className={`origin-left ${placement}`}>
+              <Link
+                href={href}
+                aria-current={item === active ? "page" : undefined}
+                className={`relative inline-block -skew-x-12 px-4 font-display text-5xl uppercase leading-tight ${
+                  item === active
+                    ? "bg-paper text-ink shadow-[8px_8px_0_var(--color-crimson)]"
+                    : "text-paper hover:bg-crimson focus-visible:bg-crimson focus-visible:outline-none"
+                }`}
+              >
+                {item === active && (
+                  <Starburst className="absolute top-1/2 -left-9 size-12 -translate-y-1/2 text-crimson" />
+                )}
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <form action={logout} className="mt-16">
+        <button type="submit" className="action">
+          Log out
+        </button>
+      </form>
+    </aside>
+  );
+}

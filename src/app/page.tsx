@@ -1,17 +1,15 @@
 import { Suspense } from "react";
 import { getApplication } from "@/server/application";
 import { DayScreen } from "./day-screen";
-import { SiteNav } from "./site-nav";
+import { ScreenShell } from "./screen-shell";
 
 export default function TodayPage({ searchParams }: PageProps<"/">) {
   return (
-    <main className="p-8">
-      <SiteNav />
-
+    <ScreenShell active="today">
       <Suspense fallback={<p>Loading today…</p>}>
         <Today searchParams={searchParams} />
       </Suspense>
-    </main>
+    </ScreenShell>
   );
 }
 

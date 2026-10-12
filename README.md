@@ -97,6 +97,15 @@ watch with `npm run test:watch`.
 Edit `src/db/schema.ts`, run `npm run db:generate -- --name describe_the_change`,
 review the SQL it writes to `drizzle/`, then run `npm run db:migrate`.
 
+## Look
+
+The Persona 5 look is an original recreation in CSS and SVG. Nothing in the
+repository comes from the game: no sprites, character art, fonts, textures or
+audio. The fonts (Anton, Abril Fatface, Bangers, Special Elite and Barlow
+Condensed) are freely licensed and self-hosted by `next/font` at build time;
+see `src/app/fonts.ts`. Each stat's accent colour is set once, in
+`src/app/stat-colours.ts`.
+
 ## Layout
 
 | Path              | What lives there                                                   |
