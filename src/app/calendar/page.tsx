@@ -37,6 +37,9 @@ async function Calendar({
       typeof requested === "string" && isMonth(requested) ? requested : undefined,
     );
 
+  // Today takes the keyboard's selection, or the 1st of a month without it.
+  const startDay = days.some(({ day }) => day === today) ? today : days[0].day;
+
   return (
     <>
       <header className="mt-12 flex flex-wrap items-center gap-4">
@@ -72,6 +75,7 @@ async function Calendar({
             column={index === 0 ? weekdayOf(day) + 1 : undefined}
             today={day === today}
             future={day > today}
+            start={day === startDay}
           />
         ))}
       </ol>
@@ -87,18 +91,20 @@ function DayCell({
   column,
   today,
   future,
-}: DaySlots & { column?: number; today: boolean; future: boolean }) {
+  start,
+}: DaySlots & { column?: number; today: boolean; future: boolean; start: boolean }) {
   return (
     <li style={{ gridColumnStart: column }}>
       <Link
         href={dayHref(day)}
         aria-current={today ? "date" : undefined}
+        data-nav-start={start || undefined}
         aria-label={`${formatDay(day, "weekday")} ${formatDay(day, "date")}${
           today ? " (today)" : ""
         }: ${slots
           .map(({ slot, entry }) => `${SLOT_NAMES[slot]} ${describeMarker(entry)}`)
           .join(", ")}`}
-        className={`block h-full min-h-24 -skew-x-6 border-4 px-2 py-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_var(--color-paper)] focus-visible:-translate-y-1 focus-visible:shadow-[6px_6px_0_var(--color-paper)] focus-visible:outline-none ${
+        className={`block h-full min-h-24 -skew-x-6 border-4 px-2 py-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_var(--color-paper)] focus:-translate-y-1 focus:border-paper focus:bg-crimson focus:text-paper focus:opacity-100 focus:shadow-[6px_6px_0_var(--color-paper)] focus:outline-none ${
           today
             ? "border-ink bg-paper text-ink shadow-[6px_6px_0_var(--color-ink)]"
             : "border-paper bg-ink text-paper"

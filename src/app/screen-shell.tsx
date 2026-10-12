@@ -37,7 +37,7 @@ export function ScreenShell({
 
 function Menu({ active }: { active: MenuItem }) {
   return (
-    <aside className="relative w-72 shrink-0 py-6 pr-8 pl-10 xl:w-96 xl:pl-14 menu-collapsed:w-32 menu-collapsed:px-3">
+    <aside data-nav-menu className="relative w-72 shrink-0 py-6 pr-8 pl-10 xl:w-96 xl:pl-14 menu-collapsed:w-32 menu-collapsed:px-3">
       {/*
         The black slab the menu sits on, leaning into the screen. Collapsed, it
         leans less, so that it stays under the whole of the narrow menu.
@@ -64,8 +64,8 @@ function Menu({ active }: { active: MenuItem }) {
                 aria-current={item === active ? "page" : undefined}
                 className={`relative inline-block -skew-x-12 px-4 font-display text-4xl uppercase leading-tight xl:text-5xl menu-collapsed:px-2 menu-collapsed:text-xl ${
                   item === active
-                    ? "bg-paper text-ink shadow-[8px_8px_0_var(--color-crimson)] menu-collapsed:shadow-[4px_4px_0_var(--color-crimson)]"
-                    : "text-paper hover:bg-crimson focus-visible:bg-crimson focus-visible:outline-none"
+                    ? "bg-paper text-ink shadow-[8px_8px_0_var(--color-crimson)] focus:bg-crimson focus:text-paper focus:shadow-[8px_8px_0_var(--color-paper)] focus:outline-none menu-collapsed:shadow-[4px_4px_0_var(--color-crimson)] menu-collapsed:focus:shadow-[4px_4px_0_var(--color-paper)]"
+                    : "text-paper hover:bg-crimson focus:bg-crimson focus:outline-none"
                 }`}
               >
                 {item === active && (

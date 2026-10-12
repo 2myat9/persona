@@ -41,6 +41,8 @@ export async function DayScreen({
       ? view.slots.find(({ slot }) => slot === notice.slot)?.entry
       : null;
   const logged = notice && loggedEntry ? notice : null;
+  // The slot the keyboard starts on: the current one, or a past day's first.
+  const startSlot = view.currentSlot ?? view.slots[0].slot;
 
   return (
     <>
@@ -76,6 +78,7 @@ export async function DayScreen({
             current={slot === view.currentSlot}
             writable={view.writable}
             picking={slot === picked?.slot}
+            start={slot === startSlot}
             justLogged={slot === logged?.slot}
           />
         ))}
@@ -86,7 +89,7 @@ export async function DayScreen({
           day={view.day}
           screen={screen}
           slot={picked.slot}
-          changing={picked.entry !== null}
+          loggedActivityId={picked.entry?.activity.id ?? null}
           groups={await application.listPickerActivities()}
         />
       )}
@@ -113,6 +116,7 @@ function SlotCard({
   current,
   writable,
   picking,
+  start,
   justLogged,
 }: DayView["slots"][number] & {
   day: Day;
@@ -121,6 +125,8 @@ function SlotCard({
   /** Whether the slot can be logged, changed or cleared. */
   writable: boolean;
   picking: boolean;
+  /** Whether the keyboard's selection starts on this slot. */
+  start: boolean;
   /** Whether the entry was logged just now, so that its gains play their notes. */
   justLogged: boolean;
 }) {
@@ -130,7 +136,7 @@ function SlotCard({
     <li
       aria-current={current ? "time" : undefined}
       style={entry ? accentStyle(entry.primary?.stat ?? null) : undefined}
-      className={`relative w-72 -skew-x-6 px-6 py-5 ${
+      className={`relative w-72 -skew-x-6 px-6 py-5 has-focus:-translate-y-2 has-focus:outline-8 has-focus:outline-paper ${
         entry
           ? "border-4 border-ink bg-(--accent) text-ink"
           : "border-4 border-dashed border-paper bg-ink/60 text-paper"
@@ -173,7 +179,7 @@ function SlotCard({
                 {picking ? (
                   <p className="italic">Pick another activity below</p>
                 ) : (
-                  <Link href={pickHref} className="action">
+                  <Link href={pickHref} data-nav-start={start || undefined} className="action">
                     Change
                   </Link>
                 )}
@@ -194,7 +200,7 @@ function SlotCard({
                 {picking ? (
                   <p className="italic">Pick an activity below</p>
                 ) : (
-                  <Link href={pickHref} className="action">
+                  <Link href={pickHref} data-nav-start={start || undefined} className="action">
                     Log an activity
                   </Link>
                 )}
@@ -211,27 +217,32 @@ function ActivityPicker({
   day,
   screen,
   slot,
-  changing,
+  loggedActivityId,
   groups,
 }: {
   day: Day;
   screen: Screen;
   slot: Slot;
-  /** Whether the slot is already filled, so that picking replaces its entry. */
-  changing: boolean;
+  /** The activity the slot already holds, which picking replaces, or null for an empty slot. */
+  loggedActivityId: number | null;
   groups: ActivityGroup[];
 }) {
+  const activities = groups.flatMap((group) => group.activities);
+  const startId = (
+    activities.find((activity) => activity.id === loggedActivityId) ?? activities[0]
+  )?.id;
+
   return (
-    <section className="mt-12 border-4 border-paper bg-ink px-8 py-6">
+    <section data-nav-panel className="mt-12 border-4 border-paper bg-ink px-8 py-6">
       <div className="flex flex-wrap items-center gap-6">
         <RansomHeading
           as="h2"
-          text={`${changing ? "What did you do instead" : "What did you do"} in the ${SLOT_NAMES[
+          text={`${loggedActivityId !== null ? "What did you do instead" : "What did you do"} in the ${SLOT_NAMES[
             slot
           ].toLowerCase()}?`}
           className="text-4xl"
         />
-        <Link href={screenHref(screen, day)} className="action">
+        <Link href={screenHref(screen, day)} data-nav-back="panel" className="action">
           Cancel
         </Link>
       </div>
@@ -256,7 +267,10 @@ function ActivityPicker({
                     type="submit"
                     name="activityId"
                     value={activity.id}
-                    className="flex w-full cursor-pointer items-baseline gap-2 border-l-8 border-(--accent) px-3 py-1 text-left hover:bg-(--accent) hover:text-ink focus-visible:bg-(--accent) focus-visible:text-ink focus-visible:outline-none"
+                    // The selection opens on what the slot holds, or else on
+                    // the first activity.
+                    data-nav-start={activity.id === startId || undefined}
+                    className="flex w-full cursor-pointer items-baseline gap-2 border-l-8 border-(--accent) px-3 py-1 text-left hover:bg-(--accent) hover:text-ink focus:bg-(--accent) focus:text-ink focus:outline-none"
                   >
                     <span>{activity.icon}</span>{" "}
                     <span className="font-bold">{activity.name}</span>{" "}

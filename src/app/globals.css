@@ -53,8 +53,9 @@
     cursor: pointer;
   }
 
+  /* Focus is the keyboard's selection, so it shows however it got there. */
   .action:hover,
-  .action:focus-visible {
+  .action:focus {
     border-color: var(--color-ink);
     background-color: var(--color-paper);
     color: var(--color-ink);

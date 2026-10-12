@@ -43,7 +43,7 @@ async function Settings({
   return (
     <>
       {(editing || adding) && (
-        <section className="mt-12 border-4 border-paper bg-ink px-8 py-6">
+        <section data-nav-panel className="mt-12 border-4 border-paper bg-ink px-8 py-6">
           <RansomHeading
             as="h2"
             text={editing ? `Edit ${editing.name}` : "Add an activity"}
@@ -58,7 +58,7 @@ async function Settings({
         <div className="flex flex-wrap items-center gap-6">
           <RansomHeading as="h2" text="Activities" className="text-5xl" />
           {!adding && (
-            <Link href="/settings?add" className="action">
+            <Link href="/settings?add" data-nav-start className="action">
               Add an activity
             </Link>
           )}

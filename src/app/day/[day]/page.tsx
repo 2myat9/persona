@@ -22,18 +22,25 @@ async function OpenedDay({ params, searchParams }: PageProps<"/day/[day]">) {
   const application = await getApplication();
   const [{ day }, resolvedSearchParams] = await Promise.all([params, searchParams]);
   if (!isDay(day)) notFound();
+  const view = await application.getDay(day);
 
   return (
     <>
       <DayScreen
         application={application}
-        view={await application.getDay(day)}
+        view={view}
         screen="day"
         searchParams={resolvedSearchParams}
       />
 
       <p className="mt-10">
-        <Link href={calendarHref(monthOf(day))} className="action">
+        <Link
+          href={calendarHref(monthOf(day))}
+          data-nav-back="screen"
+          // A view-only day has nothing else to select.
+          data-nav-start={view.writable ? undefined : true}
+          className="action"
+        >
           Back to calendar
         </Link>
       </p>

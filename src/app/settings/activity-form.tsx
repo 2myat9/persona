@@ -62,7 +62,7 @@ export function ActivityForm({ activity }: { activity: Activity | null }) {
         <button type="submit" disabled={pending} className="action">
           {activity ? "Save changes" : "Add activity"}
         </button>
-        <Link href="/settings" className="action">
+        <Link href="/settings" data-nav-back="panel" className="action">
           Cancel
         </Link>
       </div>
