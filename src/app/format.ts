@@ -1,3 +1,5 @@
+import type { LogEntry, StatGain } from "@/application";
+import { STAT_NAMES } from "@/domain/stats";
 import type { Day, Month } from "@/rules/time";
 
 // A day has no time zone of its own, so it is formatted as UTC midnight.
@@ -18,4 +20,17 @@ export function formatDay(day: Day, part: "weekday" | "date"): string {
 
 export function formatMonth(month: Month): string {
   return format(`${month}-01`, { month: "long", year: "numeric" });
+}
+
+/** What an activity or a log entry awards, such as "Proficiency +3, Kindness +1". */
+export function describeGains({
+  primary,
+  secondary,
+}: Pick<LogEntry, "primary" | "secondary">): string {
+  const gains = [primary, secondary].filter((gain) => gain !== null);
+  return gains.length > 0 ? gains.map(describeGain).join(", ") : "Neutral";
+}
+
+function describeGain({ stat, points }: StatGain): string {
+  return `${STAT_NAMES[stat]} +${points}`;
 }

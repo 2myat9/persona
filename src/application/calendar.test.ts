@@ -1,6 +1,4 @@
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { activities } from "@/db/schema";
 import { seedActivities } from "@/db/seed";
 import { resetDatabase, testDb } from "@/test/database";
 import { createApplication, InvalidMonthError } from "./index";
@@ -19,12 +17,8 @@ async function activityId(name: string): Promise<number> {
   return activity.id;
 }
 
-// There is no archive command yet, so the activity is archived directly.
 async function archive(name: string): Promise<void> {
-  await testDb()
-    .update(activities)
-    .set({ archived: true })
-    .where(eq(activities.name, name));
+  await appAt("2026-10-11T09:00").archiveActivity(await activityId(name));
 }
 
 const EMPTY_SLOTS = [

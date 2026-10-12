@@ -1,6 +1,12 @@
 import { and, asc, between, eq, isNotNull, sum } from "drizzle-orm";
+import {
+  DEFAULT_PRIMARY_POINTS,
+  DEFAULT_SECONDARY_POINTS,
+  MAX_ACTIVITY_POINTS,
+} from "@/config";
 import type { Db } from "@/db/client";
 import { activities, logEntries } from "@/db/schema";
+import { isActivityIcon } from "@/domain/icons";
 import { SLOTS, type Slot } from "@/domain/slots";
 import { RANK_NAMES, STATS, type Stat } from "@/domain/stats";
 import { standingAt } from "@/rules/ranks";
@@ -26,6 +32,9 @@ export type Activity = {
   secondary: StatGain | null;
   archived: boolean;
 };
+
+/** What the owner sets on an activity: everything but its id and whether it is archived. */
+export type ActivityDetails = Pick<Activity, "name" | "icon" | "primary" | "secondary">;
 
 /** The picker's activities for one stat, or its neutral ones when stat is null. */
 export type ActivityGroup = { stat: Stat | null; activities: Activity[] };
@@ -104,6 +113,13 @@ export class UnknownActivityError extends Error {
   }
 }
 
+export class InvalidActivityError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidActivityError";
+  }
+}
+
 function toStatGain(stat: Stat | null, points: number | null): StatGain | null {
   return stat !== null && points !== null ? { stat, points } : null;
 }
@@ -116,6 +132,52 @@ function toActivity(row: typeof activities.$inferSelect): Activity {
     primary: toStatGain(row.primaryStat, row.primaryPoints),
     secondary: toStatGain(row.secondaryStat, row.secondaryPoints),
     archived: row.archived,
+  };
+}
+
+function requirePoints(gain: StatGain, which: "primary" | "secondary"): void {
+  if (
+    !Number.isInteger(gain.points) ||
+    gain.points < 1 ||
+    gain.points > MAX_ACTIVITY_POINTS
+  ) {
+    throw new InvalidActivityError(
+      `The ${which} points must be a whole number from 1 to ${MAX_ACTIVITY_POINTS}.`,
+    );
+  }
+}
+
+/** The columns for an activity's details, once they are known to be valid. */
+function toActivityColumns({ name, icon, primary, secondary }: ActivityDetails) {
+  const trimmedName = name.trim();
+  if (trimmedName === "") {
+    throw new InvalidActivityError("An activity needs a name.");
+  }
+  if (!isActivityIcon(icon)) {
+    throw new InvalidActivityError("Pick one of the icons on offer.");
+  }
+  if (primary) requirePoints(primary, "primary");
+  if (secondary) {
+    if (!primary) {
+      throw new InvalidActivityError(
+        "A neutral activity awards nothing, so it cannot have a secondary stat.",
+      );
+    }
+    if (secondary.stat === primary.stat) {
+      throw new InvalidActivityError(
+        "The secondary stat must be a different stat from the primary one.",
+      );
+    }
+    requirePoints(secondary, "secondary");
+  }
+
+  return {
+    name: trimmedName,
+    icon,
+    primaryStat: primary?.stat ?? null,
+    primaryPoints: primary?.points ?? null,
+    secondaryStat: secondary?.stat ?? null,
+    secondaryPoints: secondary?.points ?? null,
   };
 }
 
@@ -221,8 +283,78 @@ export function createApplication({
     }));
   }
 
+  async function setArchived(activityId: number, archived: boolean): Promise<void> {
+    const updated = await db
+      .update(activities)
+      .set({ archived })
+      .where(eq(activities.id, activityId))
+      .returning({ id: activities.id });
+    if (updated.length === 0) throw new UnknownActivityError(activityId);
+  }
+
   return {
     listActivities,
+
+    /**
+     * Adds an activity to the picker, awarding the default points to the
+     * stats chosen. With no primary stat it is a neutral activity.
+     */
+    async createActivity(input: {
+      name: string;
+      icon: string;
+      primaryStat: Stat | null;
+      secondaryStat: Stat | null;
+    }): Promise<Activity> {
+      const [created] = await db
+        .insert(activities)
+        .values(
+          toActivityColumns({
+            name: input.name,
+            icon: input.icon,
+            primary: input.primaryStat && {
+              stat: input.primaryStat,
+              points: DEFAULT_PRIMARY_POINTS,
+            },
+            secondary: input.secondaryStat && {
+              stat: input.secondaryStat,
+              points: DEFAULT_SECONDARY_POINTS,
+            },
+          }),
+        )
+        .returning();
+      return toActivity(created);
+    },
+
+    /**
+     * Replaces an activity's name, icon, stats and points. Only future logs
+     * award the new stats and points: existing log entries keep their
+     * snapshots.
+     */
+    async editActivity(
+      activityId: number,
+      details: ActivityDetails,
+    ): Promise<Activity> {
+      const [edited] = await db
+        .update(activities)
+        .set(toActivityColumns(details))
+        .where(eq(activities.id, activityId))
+        .returning();
+      if (!edited) throw new UnknownActivityError(activityId);
+      return toActivity(edited);
+    },
+
+    /**
+     * Takes an activity out of the picker. It is never deleted, so the days
+     * it was logged on still show it.
+     */
+    async archiveActivity(activityId: number): Promise<void> {
+      await setArchived(activityId, true);
+    },
+
+    /** Returns an archived activity to the picker. */
+    async restoreActivity(activityId: number): Promise<void> {
+      await setArchived(activityId, false);
+    },
 
     /** The non-archived activities, grouped by primary stat, neutral ones last. */
     async listPickerActivities(): Promise<ActivityGroup[]> {

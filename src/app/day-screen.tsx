@@ -4,13 +4,12 @@ import type {
   Application,
   DayView,
   LogEntry,
-  StatGain,
 } from "@/application";
 import { SLOT_NAMES, type Slot } from "@/domain/slots";
 import { STAT_NAMES } from "@/domain/stats";
 import type { Day } from "@/rules/time";
 import { clearSlot, logActivity } from "./actions";
-import { formatDay } from "./format";
+import { describeGains, formatDay } from "./format";
 import { screenHref, type Screen } from "./hrefs";
 import { readLogNotice, type LogNotice } from "./log-notice";
 import { RansomHeading } from "./ransom-heading";
@@ -286,16 +285,4 @@ function ActivityPicker({
       </form>
     </section>
   );
-}
-
-function describeGains({
-  primary,
-  secondary,
-}: Pick<LogEntry, "primary" | "secondary">): string {
-  const gains = [primary, secondary].filter((gain) => gain !== null);
-  return gains.length > 0 ? gains.map(describeGain).join(", ") : "Neutral";
-}
-
-function describeGain({ stat, points }: StatGain): string {
-  return `${STAT_NAMES[stat]} +${points}`;
 }

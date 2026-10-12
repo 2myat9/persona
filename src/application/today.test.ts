@@ -1,6 +1,4 @@
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { activities } from "@/db/schema";
 import { seedActivities } from "@/db/seed";
 import { resetDatabase, testDb } from "@/test/database";
 import {
@@ -8,6 +6,7 @@ import {
   FutureDayError,
   InvalidDayError,
   UnknownActivityError,
+  type ActivityDetails,
 } from "./index";
 
 // The tests read wall-clock times in the configured time zone, Asia/Bangkok,
@@ -17,19 +16,24 @@ function appAt(wallClock: string) {
   return createApplication({ db: testDb(), clock: () => now });
 }
 
-async function activityId(name: string): Promise<number> {
+async function activityNamed(name: string) {
   const all = await appAt("2026-10-11T09:00").listActivities();
   const activity = all.find((a) => a.name === name);
   if (!activity) throw new Error(`No activity named ${name}`);
-  return activity.id;
+  return activity;
 }
 
-// There is no archive command yet, so the activity is archived directly.
+async function activityId(name: string): Promise<number> {
+  return (await activityNamed(name)).id;
+}
+
 async function archive(name: string): Promise<void> {
-  await testDb()
-    .update(activities)
-    .set({ archived: true })
-    .where(eq(activities.name, name));
+  await appAt("2026-10-11T09:00").archiveActivity(await activityId(name));
+}
+
+async function edit(name: string, change: Partial<ActivityDetails>): Promise<void> {
+  const activity = await activityNamed(name);
+  await appAt("2026-10-11T09:00").editActivity(activity.id, { ...activity, ...change });
 }
 
 beforeEach(async () => {
@@ -218,11 +222,10 @@ describe("log an activity to a slot", () => {
     const cook = await activityId("Cook");
     await app.logActivity({ day: "2026-10-11", slot: "morning", activityId: cook });
 
-    // There is no edit command yet, so the activity is edited directly.
-    await testDb()
-      .update(activities)
-      .set({ primaryStat: "charm", primaryPoints: 9, secondaryPoints: 5 })
-      .where(eq(activities.id, cook));
+    await edit("Cook", {
+      primary: { stat: "charm", points: 9 },
+      secondary: { stat: "kindness", points: 5 },
+    });
 
     expect((await app.getDay()).slots[0].entry).toMatchObject({
       primary: { stat: "proficiency", points: 3 },
@@ -345,11 +348,10 @@ describe("change a filled slot", () => {
     await app.logActivity({ ...slot, activityId: study });
     await app.logActivity({ ...slot, activityId: await activityId("Cook") });
 
-    // There is no edit command yet, so the activity is edited directly.
-    await testDb()
-      .update(activities)
-      .set({ primaryPoints: 5, secondaryStat: "charm", secondaryPoints: 2 })
-      .where(eq(activities.id, study));
+    await edit("Study", {
+      primary: { stat: "knowledge", points: 5 },
+      secondary: { stat: "charm", points: 2 },
+    });
     const entry = await app.logActivity({ ...slot, activityId: study });
 
     const awarded = {
@@ -442,11 +444,10 @@ describe("clear a slot", () => {
     await app.logActivity({ ...slot, activityId: cook });
     await app.clearSlot(slot);
 
-    // There is no edit command yet, so the activity is edited directly.
-    await testDb()
-      .update(activities)
-      .set({ primaryPoints: 4, secondaryStat: null, secondaryPoints: null })
-      .where(eq(activities.id, cook));
+    await edit("Cook", {
+      primary: { stat: "proficiency", points: 4 },
+      secondary: null,
+    });
     await app.logActivity({ ...slot, activityId: cook });
 
     expect((await app.getDay()).slots).toEqual([
@@ -523,15 +524,14 @@ describe("activity picker", () => {
   });
 
   it("leaves out archived activities, and groups left empty by them", async () => {
-    // There is no archive command yet, so activities are archived directly.
-    await testDb()
-      .update(activities)
-      .set({ archived: true })
-      .where(eq(activities.name, "Gym"));
-    await testDb()
-      .update(activities)
-      .set({ archived: true })
-      .where(eq(activities.primaryStat, "charm"));
+    for (const name of [
+      "Gym",
+      "Social outing",
+      "Grooming and style",
+      "Public speaking",
+    ]) {
+      await archive(name);
+    }
 
     const groups = await appAt("2026-10-11T09:00").listPickerActivities();
 

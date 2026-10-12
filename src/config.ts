@@ -3,6 +3,9 @@
 export const DEFAULT_PRIMARY_POINTS = 3;
 export const DEFAULT_SECONDARY_POINTS = 1;
 
+/** The most points an activity can award to one stat. */
+export const MAX_ACTIVITY_POINTS = 99;
+
 /** The one time zone every day and slot is worked out in. */
 export const TIME_ZONE = "Asia/Bangkok";
 

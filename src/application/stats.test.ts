@@ -22,7 +22,8 @@ async function activityId(name: string): Promise<number> {
   return activity.id;
 }
 
-// There is no edit command yet, so the activity is edited directly.
+// The points are set directly, as the edit command caps them well below what
+// it takes to cross the higher ranks in a log or two.
 async function setPoints(
   name: string,
   points: { primaryPoints?: number; secondaryPoints?: number },

@@ -114,8 +114,8 @@ see `src/app/fonts.ts`. Each stat's accent colour is set once, in
 | `src/application` | The application layer: the commands and queries the screens call   |
 | `src/auth`        | The auth gate: passphrase check, signed session cookie, actions    |
 | `src/db`          | Drizzle schema, database client and seed                           |
-| `src/domain`      | Fixed domain values such as the five stats and the three slots     |
+| `src/domain`      | Fixed domain values: the five stats, the three slots, the activity icons |
 | `src/rules`       | Pure rules: the day and slot of a timestamp, the rank of a total   |
-| `src/config.ts`   | Tunable values: rank thresholds, default points, slot hours, zone  |
+| `src/config.ts`   | Tunable values: rank thresholds, default and maximum points, slot hours, zone |
 | `src/proxy.ts`    | Redirects requests without a session to the login page             |
 | `drizzle`         | Generated SQL migrations                                           |
