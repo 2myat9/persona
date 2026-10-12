@@ -22,15 +22,19 @@ export function formatMonth(month: Month): string {
   return format(`${month}-01`, { month: "long", year: "numeric" });
 }
 
+type Gains = Pick<LogEntry, "primary" | "secondary">;
+
+/** The gains an activity or a log entry awards, primary first. None if it is neutral. */
+export function gainsOf({ primary, secondary }: Gains): StatGain[] {
+  return [primary, secondary].filter((gain) => gain !== null);
+}
+
 /** What an activity or a log entry awards, such as "Proficiency +3, Kindness +1". */
-export function describeGains({
-  primary,
-  secondary,
-}: Pick<LogEntry, "primary" | "secondary">): string {
-  const gains = [primary, secondary].filter((gain) => gain !== null);
+export function describeGains(entry: Gains): string {
+  const gains = gainsOf(entry);
   return gains.length > 0 ? gains.map(describeGain).join(", ") : "Neutral";
 }
 
-function describeGain({ stat, points }: StatGain): string {
+export function describeGain({ stat, points }: StatGain): string {
   return `${STAT_NAMES[stat]} +${points}`;
 }

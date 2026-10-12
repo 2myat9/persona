@@ -1,17 +1,13 @@
 import Link from "next/link";
-import type {
-  ActivityGroup,
-  Application,
-  DayView,
-  LogEntry,
-} from "@/application";
+import type { ActivityGroup, Application, DayView } from "@/application";
 import { SLOT_NAMES, type Slot } from "@/domain/slots";
 import { STAT_NAMES } from "@/domain/stats";
 import type { Day } from "@/rules/time";
 import { clearSlot, logActivity } from "./actions";
-import { describeGains, formatDay } from "./format";
+import { describeGain, describeGains, formatDay, gainsOf } from "./format";
 import { screenHref, type Screen } from "./hrefs";
-import { readLogNotice, type LogNotice } from "./log-notice";
+import { ForgetLogNotice, RankUpSplash, StatNotes } from "./log-feedback";
+import { readLogNotice } from "./log-notice";
 import { RansomHeading } from "./ransom-heading";
 import { Starburst } from "./starburst";
 import { accentStyle } from "./stat-colours";
@@ -39,11 +35,12 @@ export async function DayScreen({
     : undefined;
   const notice = readLogNotice(searchParams);
   // A notice for another day, such as one from before the day rolled over,
-  // says nothing about the slots shown here.
-  const logged =
+  // says nothing about the slots shown here. Nor does one for an empty slot.
+  const loggedEntry =
     notice?.day === view.day
       ? view.slots.find(({ slot }) => slot === notice.slot)?.entry
       : null;
+  const logged = notice && loggedEntry ? notice : null;
 
   return (
     <>
@@ -59,9 +56,14 @@ export async function DayScreen({
         )}
       </header>
 
-      {notice && logged && (
-        <LoggedNotice entry={logged} rankUps={notice.rankUps} href={href} />
+      {/* The notes and the splash are for the eye. This says the same aloud. */}
+      {loggedEntry && (
+        <p role="status" className="sr-only">
+          Logged {loggedEntry.activity.name}: {describeGains(loggedEntry)}
+        </p>
       )}
+      {logged && <ForgetLogNotice href={href} />}
+      {logged && logged.rankUps.length > 0 && <RankUpSplash rankUps={logged.rankUps} />}
 
       <ol className="mt-12 flex flex-wrap items-stretch gap-x-8 gap-y-12">
         {view.slots.map(({ slot, entry }) => (
@@ -74,6 +76,7 @@ export async function DayScreen({
             current={slot === view.currentSlot}
             writable={view.writable}
             picking={slot === picked?.slot}
+            justLogged={slot === logged?.slot}
           />
         ))}
       </ol>
@@ -102,40 +105,6 @@ function SlotFields({ day, screen, slot }: { day: Day; screen: Screen; slot: Slo
   );
 }
 
-function LoggedNotice({
-  entry,
-  rankUps,
-  href,
-}: {
-  entry: LogEntry;
-  rankUps: LogNotice["rankUps"];
-  /** The screen showing the notice, without the notice. */
-  href: string;
-}) {
-  return (
-    <section
-      role="status"
-      className="mt-10 w-fit -skew-x-6 border-4 border-ink bg-paper px-8 py-4 text-ink shadow-[10px_10px_0_var(--color-ink)]"
-    >
-      <div className="skew-x-6">
-        <p className="font-bold">
-          Logged {entry.activity.icon} {entry.activity.name}:{" "}
-          {entry.primary ? describeGains(entry) : "no stat gains"}
-        </p>
-        {rankUps.map(({ stat, rank, rankName }, index) => (
-          <p key={index} className="flex items-center gap-2 font-display text-3xl uppercase">
-            <Starburst className="size-10 text-crimson" />
-            Rank up! {STAT_NAMES[stat]} is now {rankName} (rank {rank})
-          </p>
-        ))}
-        <Link href={href} className="action mt-2">
-          Dismiss
-        </Link>
-      </div>
-    </section>
-  );
-}
-
 function SlotCard({
   day,
   screen,
@@ -144,6 +113,7 @@ function SlotCard({
   current,
   writable,
   picking,
+  justLogged,
 }: DayView["slots"][number] & {
   day: Day;
   screen: Screen;
@@ -151,6 +121,8 @@ function SlotCard({
   /** Whether the slot can be logged, changed or cleared. */
   writable: boolean;
   picking: boolean;
+  /** Whether the entry was logged just now, so that its gains play their notes. */
+  justLogged: boolean;
 }) {
   const pickHref = `${screenHref(screen, day)}?slot=${slot}`;
 
@@ -183,7 +155,19 @@ function SlotCard({
             <p className="font-display text-3xl leading-tight uppercase">
               {entry.activity.name}
             </p>
-            <p className="font-bold">{describeGains(entry)}</p>
+            {justLogged && entry.primary ? (
+              <p className="flex flex-wrap gap-x-[0.25em] font-bold">
+                {gainsOf(entry).map((gain, index, gains) => (
+                  <span key={gain.stat} className="relative">
+                    {describeGain(gain)}
+                    {index < gains.length - 1 && ","}
+                    <StatNotes {...gain} />
+                  </span>
+                ))}
+              </p>
+            ) : (
+              <p className="font-bold">{describeGains(entry)}</p>
+            )}
             {writable && (
               <div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
                 {picking ? (

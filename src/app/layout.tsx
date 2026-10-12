@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
 import { RESTORE_MENU_SCRIPT } from "./menu-state";
+import { ScreenWipe } from "./screen-wipe";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,6 +20,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <div aria-hidden className="halftone fixed inset-0 -z-10" />
         {children}
+        {/* The wipe reads the path, which a day's screen only has at request time. */}
+        <Suspense>
+          <ScreenWipe />
+        </Suspense>
       </body>
     </html>
   );

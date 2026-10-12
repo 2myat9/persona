@@ -5,7 +5,7 @@ import type { Day } from "@/rules/time";
 
 // What a log just did travels to the screen showing the day in the URL, as the day and
 // slot it filled and the rank-ups it caused. The gains are read back from the
-// slot.
+// slot. The screen plays it as the note animation and the rank-up splash.
 
 export type LogNotice = { day: Day; slot: Slot; rankUps: RankUp[] };
 
