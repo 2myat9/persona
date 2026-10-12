@@ -4,6 +4,7 @@ import { FONT_VARIABLES } from "./fonts";
 import { KeyboardNavigation } from "./keyboard-navigation";
 import { RESTORE_MENU_SCRIPT } from "./menu-state";
 import { ScreenWipe } from "./screen-wipe";
+import { Sounds } from "./sounds";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ScreenWipe />
           <KeyboardNavigation />
         </Suspense>
+        <Sounds />
       </body>
     </html>
   );

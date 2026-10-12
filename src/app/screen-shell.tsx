@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { logout } from "@/auth/actions";
 import { MenuToggle } from "./menu-toggle";
+import { MuteToggle } from "./mute-toggle";
 import { Starburst } from "./starburst";
 
 /** A destination in the menu. */
@@ -47,7 +48,8 @@ function Menu({ active }: { active: MenuItem }) {
         className="absolute inset-y-0 -left-24 right-0 -z-10 origin-top -skew-x-6 border-r-8 border-paper bg-ink menu-collapsed:-skew-x-2"
       />
 
-      <div className="flex justify-end menu-collapsed:justify-start">
+      <div className="flex justify-end gap-2 menu-collapsed:justify-start">
+        <MuteToggle />
         <MenuToggle />
       </div>
 
