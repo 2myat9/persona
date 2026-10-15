@@ -43,7 +43,7 @@ export function RadarChart({
   return (
     <svg
       viewBox="-170 -145 340 290"
-      className="w-[30rem] max-w-full shrink-0 -rotate-2 border-4 border-paper bg-ink shadow-[10px_10px_0_var(--color-ink)]"
+      className="w-[30rem] max-w-full shrink-0 rotate-2 border-6 border-paper bg-ink shadow-[10px_10px_0_var(--color-ink)]"
       role="img"
       aria-label={`Radar chart of the five stats: ${stats
         .map(({ stat, points, rankName }) => `${STAT_NAMES[stat]} ${rankName}, ${points} points`)

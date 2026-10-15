@@ -75,7 +75,8 @@ to the login page until you do.
 npm test
 ```
 
-Tests of the pure rules in `src/rules` need no database. The rest run the
+Tests of the pure rules in `src/rules`, and of the screens' pure helpers in
+`src/app`, need no database. The rest run the
 application layer against the real Postgres database at `TEST_DATABASE_URL`. The test run applies any pending migrations to it first,
 and each test empties the tables before it runs, which is why it must be a
 separate database.
