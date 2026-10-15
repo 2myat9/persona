@@ -65,7 +65,7 @@ function Menu({ active }: { active: MenuItem }) {
               <Link
                 href={href}
                 aria-current={item === active ? "page" : undefined}
-                className={`relative inline-block -skew-x-12 px-4 font-display text-4xl uppercase leading-tight transition-transform duration-150 ease-snap focus:scale-108 motion-reduce:transition-none xl:text-5xl menu-collapsed:px-2 menu-collapsed:text-xl ${
+                className={`relative inline-block -skew-x-12 px-4 font-display text-4xl uppercase leading-tight transition-transform duration-100 ease-snap focus:scale-108 motion-reduce:transition-none xl:text-5xl menu-collapsed:px-2 menu-collapsed:text-xl ${
                   item === active
                     ? "bg-paper text-ink shadow-[8px_8px_0_var(--color-crimson)] focus:bg-crimson focus:text-paper focus:shadow-[8px_8px_0_var(--color-paper)] focus:outline-none menu-collapsed:shadow-[4px_4px_0_var(--color-crimson)] menu-collapsed:focus:shadow-[4px_4px_0_var(--color-paper)]"
                     : "text-paper hover:bg-crimson focus:bg-crimson focus:outline-none"
