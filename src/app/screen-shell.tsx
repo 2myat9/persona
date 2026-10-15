@@ -8,13 +8,14 @@ import { Starburst } from "./starburst";
 /** A destination in the menu. */
 type MenuItem = "today" | "stats" | "calendar" | "settings";
 
-// Each item is placed at its own angle and offset, so that the stack looks
-// thrown down rather than lined up.
-const MENU_ITEMS: { item: MenuItem; href: string; label: string; placement: string }[] = [
-  { item: "today", href: "/", label: "Today", placement: "-rotate-6" },
-  { item: "stats", href: "/stats", label: "Stats", placement: "ml-6 -rotate-2" },
-  { item: "calendar", href: "/calendar", label: "Calendar", placement: "ml-2 -rotate-[9deg]" },
-  { item: "settings", href: "/settings", label: "Settings", placement: "ml-8 -rotate-3" },
+// The items are centred on one line, and each is tilted about its own centre
+// at its own angle, so that the stack looks thrown down without drifting off
+// that line.
+const MENU_ITEMS: { item: MenuItem; href: string; label: string; tilt: string }[] = [
+  { item: "today", href: "/", label: "Today", tilt: "-rotate-6" },
+  { item: "stats", href: "/stats", label: "Stats", tilt: "-rotate-2" },
+  { item: "calendar", href: "/calendar", label: "Calendar", tilt: "-rotate-[9deg]" },
+  { item: "settings", href: "/settings", label: "Settings", tilt: "-rotate-3" },
 ];
 
 /** The frame every screen behind the passphrase gate shares: the menu and the screen. */
@@ -58,13 +59,13 @@ function Menu({ active }: { active: MenuItem }) {
       </p>
 
       <nav aria-label="Menu" className="mt-12 menu-collapsed:mt-8">
-        <ul className="flex flex-col gap-3">
-          {MENU_ITEMS.map(({ item, href, label, placement }) => (
-            <li key={item} className={`origin-left ${placement} menu-collapsed:ml-0`}>
+        <ul className="flex flex-col items-center gap-3">
+          {MENU_ITEMS.map(({ item, href, label, tilt }) => (
+            <li key={item} className={tilt}>
               <Link
                 href={href}
                 aria-current={item === active ? "page" : undefined}
-                className={`relative inline-block -skew-x-12 px-4 font-display text-4xl uppercase leading-tight xl:text-5xl menu-collapsed:px-2 menu-collapsed:text-xl ${
+                className={`relative inline-block -skew-x-12 px-4 font-display text-4xl uppercase leading-tight transition-transform duration-150 ease-snap focus:scale-108 motion-reduce:transition-none xl:text-5xl menu-collapsed:px-2 menu-collapsed:text-xl ${
                   item === active
                     ? "bg-paper text-ink shadow-[8px_8px_0_var(--color-crimson)] focus:bg-crimson focus:text-paper focus:shadow-[8px_8px_0_var(--color-paper)] focus:outline-none menu-collapsed:shadow-[4px_4px_0_var(--color-crimson)] menu-collapsed:focus:shadow-[4px_4px_0_var(--color-paper)]"
                     : "text-paper hover:bg-crimson focus:bg-crimson focus:outline-none"

@@ -5,6 +5,9 @@
   --color-ink: #0b0b0b;
   --color-paper: #f7f4ee;
   --color-crimson: #e4002b;
+
+  /* A quick ease-out that overshoots a little, for things that pop. */
+  --ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @theme inline {
