@@ -1,5 +1,7 @@
 # Persona
 
+a fun way to track and visualize how I spend my time and how that contributes towards different aspects of my skills. inspired by persona 5. MVP concept and not deployed for use yet.
+
 A personal, single-user life dashboard in the style of Persona 5: each day has
 three slots, each slot takes one activity, and activities raise five social
 stats.
