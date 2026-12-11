@@ -7,6 +7,32 @@ stats.
 Built with Next.js (App Router, TypeScript, Tailwind) and Postgres through
 Drizzle ORM.
 
+## Screenshots
+
+**Today**: the day's three slots, with the current one marked _Now_.
+
+![The Today screen with Morning and Afternoon logged and Evening empty](docs/screenshots/today.png)
+
+**Logging an activity**: pick what filled a slot, grouped by the stat it raises.
+
+![The activity picker open for the Evening slot](docs/screenshots/log-activity.png)
+
+**Calendar**: each day's slots coloured by the stat they raised.
+
+![The Calendar screen for December 2026](docs/screenshots/calendar.png)
+
+**Stats**: totals and ranks for the five stats, with the leading one up front.
+
+![The Stats screen with a radar chart and a note for each stat](docs/screenshots/stats.png)
+
+**Settings**: add, edit and archive activities.
+
+![The Settings screen listing activities by stat](docs/screenshots/settings.png)
+
+**Login**: a single passphrase guards every page.
+
+![The login page](docs/screenshots/login.png)
+
 ## Prerequisites
 
 - Node.js 24
